@@ -1,0 +1,51 @@
+maintainer="Halhadus <eneshakans45@proton.me>"
+pkgname=firmware-xiaomi-marble
+pkgver=1
+pkgrel=4
+pkgdesc="Device-specific firmware for Xiaomi POCO F5 / Redmi Note 12 Turbo"
+url="https://github.com/linux-on-marble/firmware-xiaomi-marble"
+arch="aarch64"
+license="proprietary AND BSD-3-Clause"
+options="!check !strip !archcheck !tracedeps textrels pmb:cross-native"
+depends="linux-firmware-ath11k linux-firmware-qca linux-firmware-qcom"
+makedepends="python3 sscregistrygen alsa-utils m4"
+_topology_commit=592149f12d1606ba905f4a70dfa4d436c3aac160
+_voice_commit=8016413cda4f8acf340754ce3d09251fa37e12da
+source="
+	$url/releases/download/$pkgver/$pkgname-$pkgver.tar.xz
+	voice.bin::https://raw.githubusercontent.com/Halhadus/marble-call-audio/$_voice_commit/firmware/qcom/marble-voice-active.bin
+	sensor-registry.py
+	audioreach-topology-$_topology_commit.tar.gz::https://github.com/linux-msm/audioreach-topology/archive/$_topology_commit.tar.gz
+	SM7475-Xiaomi-Marble.m4
+	topology.LICENSE
+	firmware-initramfs.files
+"
+builddir="$srcdir/$pkgname-$pkgver"
+
+build() {
+	m4 -I "$srcdir/audioreach-topology-$_topology_commit" "$srcdir/SM7475-Xiaomi-Marble.m4" > SM7475-Xiaomi-Marble.conf
+	alsatplg -c SM7475-Xiaomi-Marble.conf -o SM7475-Xiaomi-Marble-tplg.bin
+	rm -rf registry
+	python3 "$srcdir/sensor-registry.py" usr/share/qcom/sm7475/Xiaomi/marble/sensors registry
+}
+
+package() {
+	mkdir -p "$pkgdir"
+	cp -a usr "$pkgdir/"
+	rm -r "$pkgdir/usr/lib/firmware/ath11k"
+	install -Dm644 "$srcdir/topology.LICENSE" "$pkgdir/usr/share/licenses/$pkgname/topology.LICENSE"
+	install -Dm644 SM7475-Xiaomi-Marble-tplg.bin "$pkgdir/usr/lib/firmware/qcom/sm8450/SM7475-Xiaomi-Marble-tplg.bin"
+	install -Dm644 "$srcdir"/voice.bin "$pkgdir"/usr/lib/firmware/qcom/sm7475/xiaomi/marble/voice.bin
+	cp -a registry "$pkgdir/usr/share/qcom/sm7475/Xiaomi/marble/sensors/"
+	install -Dm644 "$srcdir/firmware-initramfs.files" "$pkgdir/usr/share/mkinitfs/files/firmware-xiaomi-marble.files"
+}
+
+sha512sums="
+905aad373bfba563f7568a53774de9bf43ecbc1d92340a6b5e60faf920435409269fdebebcfdb0a75dc9ba9f1ffc4208ed281b046bf59d71914aa5f92b3e0c61  firmware-xiaomi-marble-1.tar.xz
+448855ef7e41b945676194ffda422e680f99d31d799e29b6e6d7e571f0347e2a2308f2420f7b7902c8f6023b133e4ceba680c352365cffb681813a398c8a317f  voice.bin
+67cbde985145318f8d3fd3a1df4647176e62e56dae6a0c2c905ceee1b47ce2bd931f5247f02fe19a0781e64fc3b9bb8573f637fdf54ad2c4bf51437865c38899  sensor-registry.py
+1bf6081c4140806ebb8096124756cd6e6f0303f444770168ac9ce45783eab5f2c75395c8ac5df97fb63ba4df2c6938d0751fe2221e0d7d2b14cf141904502f25  audioreach-topology-592149f12d1606ba905f4a70dfa4d436c3aac160.tar.gz
+961edcd2bea8ee00c92d53c90cb8469d29759777ac7ebea4526c213e1800fadeb8e796a0e19c30811574b1042a29defaaf4368783f5d6e9cca6f7b804381ce69  SM7475-Xiaomi-Marble.m4
+4c23b099dc45b46b8934cbf0cd6eec9a20c827c10847895a3881df3f18612cc560f1005710f6c8260af4aa0383b5cf3e1e58a5726544c0d947829d90f948753a  topology.LICENSE
+5ff7d49e931b4042f23377dca09a0e5c8ce8c445e8a707261649c3d6069383d243e236e39d008ff5224b100cae34d4581815f19ac703668bc6a653801cb512ab  firmware-initramfs.files
+"
