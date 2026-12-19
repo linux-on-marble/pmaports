@@ -1,0 +1,84 @@
+maintainer="Halhadus <eneshakans45@proton.me>"
+pkgname=device-xiaomi-marble
+pkgver=1
+pkgrel=7
+pkgdesc="Xiaomi POCO F5 / Redmi Note 12 Turbo"
+url="https://github.com/linux-on-marble/mainline-marble"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck !pmb:crossdirect"
+depends="
+	alsa-ucm-conf
+	firmware-xiaomi-marble
+	hexagonrpcd
+	linux-xiaomi-marble
+	postmarketos-base
+	rmtfs
+	soc-qcom
+	soc-qcom-modem
+"
+makedepends="devicepkg-dev glib-dev libqmi-dev libqrtr-glib-dev"
+subpackages="$pkgname-openrc $pkgname-systemd"
+install="$pkgname-openrc.post-install $pkgname-openrc.post-upgrade"
+source="
+	50-display-on.sh
+	71-xiaomi-marble-haptics.rules
+	80-marble-sim2-off.preset
+	81-libssc-xiaomi-marble.rules
+	alsa-ucm-conf/HiFi.conf
+	alsa-ucm-conf/VoiceCall.conf
+	alsa-ucm-conf/marble.conf
+	deviceinfo
+	kernel-cmdline.conf
+	hexagonrpcd-sdsp.conf
+	marble-sim2-off.c
+	marble-sim2-off.initd
+	marble-sim2-off.service
+	modules-initfs
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+	${CC:-cc} $CFLAGS -std=gnu11 -Wall -Wextra $(pkg-config --cflags qmi-glib qrtr-glib gio-unix-2.0) "$srcdir"/marble-sim2-off.c -o "$srcdir"/marble-sim2-off $LDFLAGS $(pkg-config --libs qmi-glib qrtr-glib gio-unix-2.0)
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+	install -Dm644 "$srcdir/71-xiaomi-marble-haptics.rules" "$pkgdir/usr/lib/udev/rules.d/71-xiaomi-marble-haptics.rules"
+	install -Dm755 "$srcdir"/marble-sim2-off "$pkgdir"/usr/libexec/marble-sim2-off
+	install -Dm755 "$srcdir"/50-display-on.sh "$pkgdir"/usr/share/mkinitfs/hooks/50-xiaomi-marble-display.sh
+	install -Dm644 "$srcdir"/HiFi.conf "$pkgdir"/usr/share/alsa/ucm2/Qualcomm/sm8450/xiaomi-marble/HiFi.conf
+	install -Dm644 "$srcdir"/VoiceCall.conf "$pkgdir"/usr/share/alsa/ucm2/Qualcomm/sm8450/xiaomi-marble/VoiceCall.conf
+	install -Dm644 "$srcdir"/marble.conf "$pkgdir"/usr/share/alsa/ucm2/conf.d/sm8450/SM7475-Xiaomi-Marble.conf
+	install -Dm644 "$srcdir"/81-libssc-xiaomi-marble.rules "$pkgdir"/usr/lib/udev/rules.d/81-libssc-xiaomi-marble.rules
+}
+
+openrc() {
+	default_openrc
+	depends="hexagonrpcd-openrc openrc>=0.63 rmtfs-openrc"
+	install -Dm755 "$srcdir"/marble-sim2-off.initd "$subpkgdir"/etc/init.d/marble-sim2-off
+}
+
+systemd() {
+	install_if="$pkgname=$pkgver-r$pkgrel systemd"
+	install -Dm644 "$srcdir"/marble-sim2-off.service "$subpkgdir"/usr/lib/systemd/system/marble-sim2-off.service
+	install -Dm644 "$srcdir"/80-marble-sim2-off.preset "$subpkgdir"/usr/lib/systemd/system-preset/80-marble-sim2-off.preset
+	install -Dm644 "$srcdir"/hexagonrpcd-sdsp.conf "$subpkgdir"/usr/lib/systemd/system/hexagonrpcd-sdsp.service.d/50-xiaomi-marble.conf
+}
+
+sha512sums="
+fb54e5f1ae4210d89389d478d39bf09a7d8520bf7e190d14c7569fce2bc89baea7233809a9de6174f53cbebf4495d26c03394b1d61ab6576eda81c6fe96b769c  50-display-on.sh
+cd6417a8c809c7941b1cec6b71dfff9393438ed700070c2b1e8d92a3712fc0076eaf3cc40f14870f4e3bc520fe657bb0c36ac758c2299cfb395b77389e7cc896  71-xiaomi-marble-haptics.rules
+3f8c43c541c62400bb3798cf0b40585913864bf1143a8492b019e716d17208a8e7fb5ddd069962de2ef6deda2011c8465c70861bbb88f742ee7ae0288c02abbe  80-marble-sim2-off.preset
+b27bdf6da2881876e464575658ce03d61f8a2cdfd1d841e5e5091dcaa799331f02e09539e004c3d0dde17ac3f2ea41d6c1082fb9b670fe152eb6ff1e470dec28  81-libssc-xiaomi-marble.rules
+ce3299ab9d465c443ec1a1094304b06c86191164225991a84a38e5268762498361dcd2134215ee78e247fcfc29eb77074a3e388a5a68d110d665d38134562cbd  HiFi.conf
+1a55385db43d07aa15dfc3d433587e5b5cdb5c04826b063ffb905bec138ff2b891d8b88f2a5e6fc67656ebf262f66a856ce77e2216cb7c871bff8b449530fea9  VoiceCall.conf
+e5f533e73c03790345a71ff36015dfd72ff24991ca196c512d3307a8e2b75001d3d428b51b721b967c0e4a50e55fb7714d7c29dec7c5c269dcd5d1f576eebda6  marble.conf
+5c30a32caa5356f857effb7b169b9dc11e235d978a8818c1f4c04a2c4a9694295c1d6b99062b6efec08afa4ed55023929a274968c1b7fe17afe640c7065a8903  deviceinfo
+4a00f4f5a84b168a0683c522c05e40133ac079cf469db9901fad17b206ad6ac8e73f17bcd7bd0dc01fdc9f3940a29ef0922f45379d2029ff510344144a216a8a  kernel-cmdline.conf
+9c7956799de09b5d5297225a756949e211368ea25d76edce00834f01a8f8a8ac6e46e59fed5492a33a458eeea450178a7a1c017ff7a71f17ef1c77a7d9854fb0  hexagonrpcd-sdsp.conf
+1fd9419b2f1c70a3444a7b0e2da509e7c48582ae6a291a23d159181e6754307beea7ddb5d256589a9de659d9ee317864580f910c51a070ccffbb7e397fdb1b7a  marble-sim2-off.c
+cd59fe1269073923608e546e2c7714e5c292c61b65f4a13312c0eda1f97dc5ef74b4a5bfbf89be4b1def7721952076ba8f763bca0214f1843c73331bdb61e5ef  marble-sim2-off.initd
+a61209236b04b3229b6402a8b4a54969216cdc1f3b44a58abb34c3ce0b96e7f6e97cbcb6560bad0be03df69e5b441f9e68e6ce824421613add8b3ca6d79dd985  marble-sim2-off.service
+46ef75bd2a834c55a2a152b9ad74e4ae0aee9098cc65afd834da4cdd0542c8cbb3e5a45960e51a47c165ae924873b614e2c6d479ee0214e24f9f107c5ab14c92  modules-initfs
+"

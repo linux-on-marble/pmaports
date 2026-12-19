@@ -1,0 +1,2 @@
+#!/bin/sh
+rc-update add marble-sim2-off default

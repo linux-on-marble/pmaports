@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+name="Marble SIM slot 2 power policy"
+command="/usr/libexec/marble-sim2-off"
+supervisor="supervise-daemon"
+notify="socket:ready"
+respawn_delay=3
+respawn_max=0
+
+depend() {
+	need rmtfs
+	before msm-modem-uim-selection modemmanager ofono
+}
