@@ -1,0 +1,113 @@
+From e89fd812dff1742a623a2659c0ad7cc1191dae79 Mon Sep 17 00:00:00 2001
+From: ZXlieC <xlie7669@gmail.com>
+Date: Sun, 23 Nov 2025 03:40:25 +0200
+Subject: [PATCH] net: ipa: add support for sm8750 and kaanapali SOCs
+
+Add IPA driver for Qualcomm Snapdragon 8 Elite and 8 Elite Gen 5 SOCs.
+
+Signed-off-by: Nazar Kompanets <xlie7669@gmail.com>
+---
+ .../devicetree/bindings/net/qcom,ipa.yaml     |  2 +
+ drivers/net/ipa/data/ipa_data-v5.5.c          | 44 +++++++++++++++++++
+ drivers/net/ipa/ipa_data.h                    |  2 +
+ drivers/net/ipa/ipa_main.c                    | 10 +++++
+ 4 files changed, 58 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/net/qcom,ipa.yaml b/Documentation/devicetree/bindings/net/qcom,ipa.yaml
+index 38e3830512feb3..1bbf76e650b473 100644
+--- a/Documentation/devicetree/bindings/net/qcom,ipa.yaml
++++ b/Documentation/devicetree/bindings/net/qcom,ipa.yaml
+@@ -54,6 +54,8 @@ properties:
+           - qcom,sm6350-ipa
+           - qcom,sm8350-ipa
+           - qcom,sm8550-ipa
++          - qcom,sm8750-ipa
++          - qcom,kaanapali-ipa
+       - items:
+           - enum:
+               - qcom,qcm2290-ipa
+diff --git a/drivers/net/ipa/data/ipa_data-v5.5.c b/drivers/net/ipa/data/ipa_data-v5.5.c
+index 741ae21d9d7852..cbe0930c424e3c 100644
+--- a/drivers/net/ipa/data/ipa_data-v5.5.c
++++ b/drivers/net/ipa/data/ipa_data-v5.5.c
+@@ -485,3 +485,47 @@ const struct ipa_data ipa_data_v5_5 = {
+ 	.mem_data		= &ipa_mem_data,
+ 	.power_data		= &ipa_power_data,
+ };
++
++/* Clock and interconnect configuration data for an sm8750 SoC. */
++static const struct ipa_mem_data ipa_mem_data_sm8750 = {
++	.local_count	= ARRAY_SIZE(ipa_mem_local_data),
++	.local		= ipa_mem_local_data,
++	.imem_addr	= 0x14688000,
++	.imem_size	= 0x00002000,
++	.smem_size	= 0x0000d800,
++};
++
++/* Configuration data for an sm8750 SoC. */
++const struct ipa_data ipa_data_v5_5_sm8750 = {
++	.version		= IPA_VERSION_5_5,
++	.qsb_count		= ARRAY_SIZE(ipa_qsb_data),
++	.qsb_data		= ipa_qsb_data,
++	.modem_route_count	= 11,
++	.endpoint_count		= ARRAY_SIZE(ipa_gsi_endpoint_data),
++	.endpoint_data		= ipa_gsi_endpoint_data,
++	.resource_data		= &ipa_resource_data,
++	.mem_data		= &ipa_mem_data_sm8750,
++	.power_data		= &ipa_power_data,
++};
++
++/* Clock and interconnect configuration data for an kaanapali SoC. */
++static const struct ipa_mem_data ipa_mem_data_kaanapali = {
++	.local_count	= ARRAY_SIZE(ipa_mem_local_data),
++	.local		= ipa_mem_local_data,
++	.imem_addr	= 0x14688000,
++	.imem_size	= 0x00002000,
++	.smem_size	= 0x00019000,
++};
++
++/* Configuration data for an kaanapali SoC. */
++const struct ipa_data ipa_data_v5_5_kaanapali = {
++	.version		= IPA_VERSION_5_5,
++	.qsb_count		= ARRAY_SIZE(ipa_qsb_data),
++	.qsb_data		= ipa_qsb_data,
++	.modem_route_count	= 11,
++	.endpoint_count		= ARRAY_SIZE(ipa_gsi_endpoint_data),
++	.endpoint_data		= ipa_gsi_endpoint_data,
++	.resource_data		= &ipa_resource_data,
++	.mem_data		= &ipa_mem_data_kaanapali,
++	.power_data		= &ipa_power_data,
++};
+diff --git a/drivers/net/ipa/ipa_data.h b/drivers/net/ipa/ipa_data.h
+index 3eb9dc2ce3398d..48b588661cccf1 100644
+--- a/drivers/net/ipa/ipa_data.h
++++ b/drivers/net/ipa/ipa_data.h
+@@ -255,5 +255,7 @@ extern const struct ipa_data ipa_data_v4_11;
+ extern const struct ipa_data ipa_data_v5_0;
+ extern const struct ipa_data ipa_data_v5_2;
+ extern const struct ipa_data ipa_data_v5_5;
++extern const struct ipa_data ipa_data_v5_5_sm8750;
++extern const struct ipa_data ipa_data_v5_5_kaanapali;
+ 
+ #endif /* _IPA_DATA_H_ */
+diff --git a/drivers/net/ipa/ipa_main.c b/drivers/net/ipa/ipa_main.c
+index 14ac2d2faf7c23..00db39fbfbf414 100644
+--- a/drivers/net/ipa/ipa_main.c
++++ b/drivers/net/ipa/ipa_main.c
+@@ -680,6 +680,16 @@ static const struct of_device_id ipa_match[] = {
+ 		.compatible	= "qcom,sm8550-ipa",
+ 		.data		= &ipa_data_v5_5,
+ 	},
++	{
++		.compatible	= "qcom,sm8750-ipa",
++		.data		= &ipa_data_v5_5_sm8750,
++
++	},
++	{
++		.compatible	= "qcom,kaanapali-ipa",
++		.data		= &ipa_data_v5_5_kaanapali,
++
++	},
+ 	{ },
+ };
+ MODULE_DEVICE_TABLE(of, ipa_match);

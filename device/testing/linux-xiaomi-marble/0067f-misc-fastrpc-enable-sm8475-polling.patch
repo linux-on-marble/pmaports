@@ -1,0 +1,23 @@
+From 971cf27446944bda2a5cf7ef86cde41c7feacb06 Mon Sep 17 00:00:00 2001
+From: Simayon <simayonthampi@gmail.com>
+Date: Tue, 17 Nov 2026 07:35:52 +0530
+Subject: [PATCH] misc: fastrpc: Add SM8475 to the machines that support
+ polling
+
+SM8475 has the DSP firmware that supports polling mode, as SM8450 does.
+---
+ drivers/misc/fastrpc.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
+index 1fd0e1ee005253..9c0581520e2848 100644
+--- a/drivers/misc/fastrpc.c
++++ b/drivers/misc/fastrpc.c
+@@ -2603,6 +2603,7 @@ static const struct of_device_id fastrpc_poll_supported_machines[] __maybe_unuse
+ 	{ .compatible = "qcom,sa8775p" },
+ 	{ .compatible = "qcom,sar2130p" },
+ 	{ .compatible = "qcom,sm8450" },
++	{ .compatible = "qcom,sm8475" },
+ 	{ .compatible = "qcom,sm8550" },
+ 	{ .compatible = "qcom,sm8650" },
+ 	{ .compatible = "qcom,sm8750" },

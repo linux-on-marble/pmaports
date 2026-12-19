@@ -1,0 +1,1493 @@
+From 2bca6d1e484a0b9a32ea447f28d608713b06b35e Mon Sep 17 00:00:00 2001
+From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
+Date: Sun, 20 Dec 2026 22:19:03 +0300
+Subject: [PATCH] arm64: dts: qcom: Add Xiaomi POCO F5 and Redmi Note 12 Turbo
+
+Describe the Marble board and its enabled peripherals, including USB-C,
+cameras, flash, PMIC temperature inputs and WCD9385 headset playback.
+
+RTC, USB-C, camera-reset and flash support includes contributions from
+dianqk, GhfunNiHe and hovapia30.
+
+Co-developed-by: Halhadus <eneshakans45@proton.me>
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ .../boot/dts/qcom/sm7475-xiaomi-marble.dts    | 1469 +++++++++++++++++
+ 1 file changed, 1469 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+new file mode 100644
+index 0000000..8c9ece4
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -0,0 +1,1469 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Xiaomi POCO F5 / Redmi Note 12 Turbo. */
++/dts-v1/;
++
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/iio/qcom,spmi-adc7-pm8350.h>
++#include <dt-bindings/iio/qcom,spmi-adc7-pm8350b.h>
++#include <dt-bindings/iio/qcom,spmi-adc7-pmk8350.h>
++#include <dt-bindings/iio/qcom,spmi-adc7-pmr735a.h>
++#include <dt-bindings/input/input.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/leds/common.h>
++#include <dt-bindings/media/video-interfaces.h>
++#include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
++#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
++
++#include "sm8475.dtsi"
++#include "pm8350.dtsi"
++#include "pm8350b.dtsi"
++#include "pm8350c.dtsi"
++#include "pm8450.dtsi"
++#include "pmk8350.dtsi"
++#include "pmr735a.dtsi"
++
++/delete-node/ &adsp_mem;
++/delete-node/ &gpu_opp_table;
++/delete-node/ &rmtfs_mem;
++/delete-node/ &xbl_ramdump_mem;
++/delete-node/ &xbl_sc_mem;
++
++/ {
++	model = "Xiaomi POCO F5 / Redmi Note 12 Turbo";
++	compatible = "xiaomi,marble", "qcom,sm7475", "qcom,sm8475";
++	chassis-type = "handset";
++
++	aliases {
++		serial0 = &uart7;
++		serial1 = &uart20;
++	};
++
++	wcd938x: audio-codec {
++		compatible = "qcom,wcd9385-codec";
++
++		pinctrl-0 = <&wcd_default>;
++		pinctrl-names = "default";
++
++		qcom,micbias1-microvolt = <2750000>;
++		qcom,micbias2-microvolt = <2750000>;
++		qcom,micbias3-microvolt = <2750000>;
++		qcom,micbias4-microvolt = <2750000>;
++		qcom,mbhc-buttons-vthreshold-microvolt = <75000 150000 237000 500000
++							  500000 500000 500000 500000>;
++		qcom,mbhc-headset-vthreshold-microvolt = <1700000>;
++		qcom,mbhc-headphone-vthreshold-microvolt = <50000>;
++		qcom,rx-device = <&wcd_rx>;
++		qcom,tx-device = <&wcd_tx>;
++
++		reset-gpios = <&tlmm 43 GPIO_ACTIVE_LOW>;
++
++		vdd-buck-supply = <&pm8350_s10>;
++		vdd-rxtx-supply = <&pm8350_s10>;
++		vdd-io-supply = <&pm8350_s10>;
++		vdd-mic-bias-supply = <&pm8350c_bob>;
++
++		#sound-dai-cells = <1>;
++	};
++
++	chosen {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		stdout-path = "serial0:115200n8";
++
++		framebuffer: framebuffer@b8000000 {
++			compatible = "simple-framebuffer";
++			reg = <0x0 0xb8000000 0x0 0x2b00000>;
++			width = <1080>;
++			height = <2400>;
++			stride = <(1080 * 4)>;
++			format = "a8r8g8b8";
++
++			clocks = <&gcc GCC_DISP_HF_AXI_CLK>;
++		};
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		pinctrl-0 = <&vol_up_n>;
++		pinctrl-names = "default";
++
++		key-volume-up {
++			label = "Volume Up";
++			linux,code = <KEY_VOLUMEUP>;
++			gpios = <&pm8350_gpios 6 GPIO_ACTIVE_LOW>;
++			debounce-interval = <15>;
++			wakeup-source;
++		};
++	};
++
++	/delete-node/ memory@a0000000;
++
++	memory@80000000 {
++		device_type = "memory";
++		reg = <0 0x80000000 0 0>;
++	};
++
++	pmic-glink {
++		compatible = "qcom,sm8475-pmic-glink", "qcom,sm8450-pmic-glink", "qcom,pmic-glink";
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		connector@0 {
++			compatible = "usb-c-connector";
++			reg = <0>;
++			power-role = "dual";
++			data-role = "dual";
++
++			ports {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				port@0 {
++					reg = <0>;
++
++					pmic_glink_hs_in: endpoint {
++						remote-endpoint = <&usb_1_dwc3_hs>;
++					};
++				};
++			};
++		};
++	};
++
++	cam_w_avdd: regulator-cam-w-avdd {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_w_avdd";
++		regulator-min-microvolt = <2800000>;
++		regulator-max-microvolt = <2800000>;
++		gpio = <&tlmm 64 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <100>;
++		vin-supply = <&pm8350c_bob>;
++		pinctrl-0 = <&cam_w_avdd_en>;
++		pinctrl-names = "default";
++	};
++
++	cam_w_dvdd: regulator-cam-w-dvdd {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_w_dvdd";
++		regulator-min-microvolt = <1100000>;
++		regulator-max-microvolt = <1100000>;
++		gpio = <&tlmm 2 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <100>;
++		vin-supply = <&pm8350_s12>;
++		pinctrl-0 = <&cam_w_dvdd_en>;
++		pinctrl-names = "default";
++	};
++
++	reserved-memory {
++		iris_arp_mem: iris-arp {
++			size = <0x0 0x100000>;
++			alignment = <0x0 0x40000>;
++			no-map;
++		};
++
++		xbl_ramdump_mem: memory@a6b80000 {
++			reg = <0x0 0xa6b80000 0x0 0x280000>;
++			no-map;
++		};
++
++		xbl_sc_mem: memory@a6e00000 {
++			reg = <0x0 0xa6e00000 0x0 0x40000>;
++			no-map;
++		};
++
++		adsp_mem: memory@9fd00000 {
++			reg = <0x0 0x9fd00000 0x0 0x3100000>;
++			no-map;
++		};
++
++		/* Two 1 MiB records, 1 MiB console and 1 MiB pmsg. */
++		ramoops@a7000000 {
++			compatible = "ramoops";
++			reg = <0x0 0xa7000000 0x0 0x400000>;
++			record-size = <0x100000>;
++			pmsg-size = <0x100000>;
++			console-size = <0x100000>;
++			no-map;
++		};
++
++		rmtfs_mem: memory@a3000000 {
++			compatible = "qcom,rmtfs-mem";
++			reg = <0x0 0xa3000000 0x0 0x282000>;
++			no-map;
++
++			qcom,client-id = <1>;
++			qcom,use-guard-pages;
++			qcom,vmid = <QCOM_SCM_VMID_MSS_MSA>;
++		};
++
++		splash-region@b8000000 {
++			reg = <0x0 0xb8000000 0x0 0x2b00000>;
++			no-map;
++		};
++	};
++
++	vph_pwr: vph-pwr-regulator {
++		compatible = "regulator-fixed";
++		regulator-name = "vph_pwr";
++		regulator-min-microvolt = <3700000>;
++		regulator-max-microvolt = <3700000>;
++
++		regulator-always-on;
++		regulator-boot-on;
++	};
++
++	wcn6855-pmu {
++		compatible = "qcom,wcn6855-pmu";
++
++		pinctrl-0 = <&bt_en>, <&wlan_en>, <&xo_clk_default>;
++		pinctrl-names = "default";
++
++		wlan-enable-gpios = <&tlmm 80 GPIO_ACTIVE_HIGH>;
++		bt-enable-gpios = <&tlmm 81 GPIO_ACTIVE_HIGH>;
++		swctrl-gpios = <&tlmm 82 GPIO_ACTIVE_HIGH>;
++		xo-clk-gpios = <&tlmm 204 GPIO_ACTIVE_HIGH>;
++
++		vddio-supply = <&pm8350_s10>;
++		vddaon-supply = <&pm8350_s11>;
++		vddpmu-supply = <&pm8350_s12>;
++		vddpmumx-supply = <&pmr735a_s2>;
++		vddpmucx-supply = <&pm8350_s11>;
++		vddrfa0p95-supply = <&pm8350_s11>;
++		vddrfa1p3-supply = <&pm8350_s12>;
++		vddrfa1p9-supply = <&pm8350c_s1>;
++		vddpcie1p3-supply = <&pm8350_s12>;
++		vddpcie1p9-supply = <&pm8350c_s1>;
++
++		regulators {
++			vreg_pmu_rfa_cmn_0p8: ldo0 {
++				regulator-name = "vreg_pmu_rfa_cmn_0p8";
++			};
++
++			vreg_pmu_aon_0p8: ldo1 {
++				regulator-name = "vreg_pmu_aon_0p8";
++			};
++
++			vreg_pmu_wlcx_0p8: ldo2 {
++				regulator-name = "vreg_pmu_wlcx_0p8";
++			};
++
++			vreg_pmu_wlmx_0p8: ldo3 {
++				regulator-name = "vreg_pmu_wlmx_0p8";
++			};
++
++			vreg_pmu_btcmx_0p8: ldo4 {
++				regulator-name = "vreg_pmu_btcmx_0p8";
++			};
++
++			vreg_pmu_pcie_1p8: ldo5 {
++				regulator-name = "vreg_pmu_pcie_1p8";
++			};
++
++			vreg_pmu_pcie_0p9: ldo6 {
++				regulator-name = "vreg_pmu_pcie_0p9";
++			};
++
++			vreg_pmu_rfa_0p8: ldo7 {
++				regulator-name = "vreg_pmu_rfa_0p8";
++			};
++
++			vreg_pmu_rfa_1p2: ldo8 {
++				regulator-name = "vreg_pmu_rfa_1p2";
++			};
++
++			vreg_pmu_rfa_1p7: ldo9 {
++				regulator-name = "vreg_pmu_rfa_1p7";
++			};
++		};
++	};
++};
++
++&apps_rsc {
++	regulators-0 {
++		compatible = "qcom,pm8350-rpmh-regulators";
++		qcom,pmic-id = "b";
++
++		pm8350_l5: ldo5 {
++			regulator-name = "pm8350_l5";
++			regulator-min-microvolt = <880000>;
++			regulator-max-microvolt = <888000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
++		pm8350_s10: smps10 {
++			regulator-name = "pm8350_s10";
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++		};
++
++		pm8350_l2: ldo2 {
++			regulator-name = "pm8350_l2";
++			regulator-min-microvolt = <2700000>;
++			regulator-max-microvolt = <3300000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
++		pm8350_l7: ldo7 {
++			regulator-name = "pm8350_l7";
++			regulator-min-microvolt = <2400000>;
++			regulator-max-microvolt = <3544000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
++		pm8350_l9: ldo9 {
++			regulator-name = "pm8350_l9";
++			regulator-min-microvolt = <1200000>;
++			regulator-max-microvolt = <1304000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
++		pm8350_s11: smps11 {
++			regulator-name = "pm8350_s11";
++			regulator-min-microvolt = <966000>;
++			regulator-max-microvolt = <1104000>;
++		};
++
++		pm8350_s12: smps12 {
++			regulator-name = "pm8350_s12";
++			regulator-min-microvolt = <1350000>;
++			regulator-max-microvolt = <1400000>;
++		};
++	};
++
++	regulators-1 {
++		compatible = "qcom,pm8350c-rpmh-regulators";
++		qcom,pmic-id = "c";
++
++		pm8350c_bob: bob {
++			regulator-name = "pm8350c_bob";
++			regulator-min-microvolt = <3008000>;
++			regulator-max-microvolt = <3960000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_AUTO>;
++		};
++
++		pm8350c_s1: smps1 {
++			regulator-name = "pm8350c_s1";
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <2024000>;
++		};
++
++		pm8350c_l2: ldo2 {
++			regulator-name = "pm8350c_l2";
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
++		pm8350c_l9: ldo9 {
++			regulator-name = "pm8350c_l9";
++			regulator-min-microvolt = <3224000>;
++			regulator-max-microvolt = <3224000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
++		pm8350c_l10: ldo10 {
++			regulator-name = "pm8350c_l10";
++			regulator-min-microvolt = <1200000>;
++			regulator-max-microvolt = <1304000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
++		pm8350c_l12: ldo12 {
++			regulator-name = "pm8350c_l12";
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++
++		pm8350c_l13: ldo13 {
++			regulator-name = "pm8350c_l13";
++			regulator-min-microvolt = <3000000>;
++			regulator-max-microvolt = <3000000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++	};
++
++	regulators-2 {
++		compatible = "qcom,pm8350-rpmh-regulators";
++		qcom,pmic-id = "d";
++
++		pm8350b_l1: ldo1 {
++			regulator-name = "pm8350b_l1";
++			regulator-min-microvolt = <1200000>;
++			regulator-max-microvolt = <1200000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++	};
++
++	regulators-3 {
++		compatible = "qcom,pmr735a-rpmh-regulators";
++		qcom,pmic-id = "e";
++
++		pmr735a_s2: smps2 {
++			regulator-name = "pmr735a_s2";
++			regulator-min-microvolt = <500000>;
++			regulator-max-microvolt = <1040000>;
++		};
++
++		pmr735a_l7: ldo7 {
++			regulator-name = "pmr735a_l7";
++			regulator-min-microvolt = <2800000>;
++			regulator-max-microvolt = <2800000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++			regulator-always-on;
++		};
++	};
++
++	regulators-4 {
++		compatible = "qcom,pm8450-rpmh-regulators";
++		qcom,pmic-id = "h";
++
++		pm8450_l4: ldo4 {
++			regulator-name = "pm8450_l4";
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
++	};
++};
++
++&camss {
++	vdda-phy-supply = <&pm8350_l5>;
++	vdda-pll-supply = <&pm8350c_l10>;
++
++	status = "okay";
++
++	ports {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		port@0 {
++			reg = <0>;
++			csiphy0_ep: endpoint {
++				data-lanes = <0 1 2 3>;
++				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
++				remote-endpoint = <&imx355_ep>;
++			};
++		};
++
++		port@2 {
++			reg = <2>;
++			csiphy2_ep: endpoint {
++				data-lanes = <0 1 2>;
++				bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
++				remote-endpoint = <&ov64b40_ep>;
++			};
++		};
++	};
++};
++
++&cci0 {
++	status = "okay";
++};
++
++&cci0_i2c0 {
++	camera@1a {
++		compatible = "sony,imx355";
++		reg = <0x1a>;
++
++		clocks = <&camcc CAM_CC_MCLK1_CLK>;
++		assigned-clocks = <&camcc CAM_CC_MCLK1_CLK>;
++		assigned-clock-rates = <19200000>;
++
++		reset-gpios = <&tlmm 24 GPIO_ACTIVE_LOW>;
++		pinctrl-0 = <&cam_mclk1_default &cam_reset2_default>;
++		pinctrl-names = "default";
++
++		avdd-supply = <&pm8008j_l3>;
++		dvdd-supply = <&pm8008j_l2>;
++		dovdd-supply = <&pm8450_l4>;
++
++		orientation = <1>;
++		rotation = <90>;
++
++		port {
++			imx355_ep: endpoint {
++				data-lanes = <1 2 3 4>;
++				link-frequencies = /bits/ 64 <360000000>;
++				remote-endpoint = <&csiphy0_ep>;
++			};
++		};
++	};
++};
++
++&cci0_i2c1 {
++	ov64b40: camera@10 {
++		compatible = "ovti,ov64b40";
++		reg = <0x10>;
++
++		power-domains = <&camcc TITAN_TOP_GDSC>;
++
++		clocks = <&camcc CAM_CC_MCLK2_CLK>;
++		assigned-clocks = <&camcc CAM_CC_MCLK2_CLK>;
++		assigned-clock-rates = <19200000>;
++
++		reset-gpios = <&tlmm 126 GPIO_ACTIVE_LOW>;
++		pinctrl-names = "default", "suspend";
++		pinctrl-0 = <&cam_mclk2_default &cam_reset0_default>;
++		pinctrl-1 = <&cam_mclk2_suspend &cam_reset0_suspend>;
++
++		avdd-supply = <&cam_w_avdd>;
++		dvdd-supply = <&cam_w_dvdd>;
++		dovdd-supply = <&pm8450_l4>;
++
++		orientation = <1>;
++		rotation = <270>;
++
++		port {
++			ov64b40_ep: endpoint {
++				bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
++				data-lanes = <1 2 3>;
++				link-frequencies = /bits/ 64 <1280000000>;
++				remote-endpoint = <&csiphy2_ep>;
++			};
++		};
++	};
++};
++
++&cci1 {
++	status = "okay";
++};
++
++&cpu0 {
++	capacity-dmips-mhz = <1024>;
++	dynamic-power-coefficient = <100>;
++};
++
++&cpu1 {
++	capacity-dmips-mhz = <1024>;
++	dynamic-power-coefficient = <100>;
++};
++
++&cpu2 {
++	capacity-dmips-mhz = <1024>;
++	dynamic-power-coefficient = <100>;
++};
++
++&cpu3 {
++	capacity-dmips-mhz = <1024>;
++	dynamic-power-coefficient = <100>;
++};
++
++&cpu4 {
++	capacity-dmips-mhz = <2253>;
++	dynamic-power-coefficient = <257>;
++};
++
++&cpu5 {
++	capacity-dmips-mhz = <2253>;
++	dynamic-power-coefficient = <257>;
++};
++
++&cpu6 {
++	capacity-dmips-mhz = <2253>;
++	dynamic-power-coefficient = <257>;
++};
++
++&cpu7 {
++	capacity-dmips-mhz = <2386>;
++	dynamic-power-coefficient = <509>;
++};
++
++&gpi_dma0 {
++	status = "okay";
++};
++
++&gpi_dma1 {
++	status = "okay";
++};
++
++&gpi_dma2 {
++	status = "okay";
++};
++
++&gpu {
++	operating-points-v2 = <&marble_gpu_opp_table>;
++	status = "okay";
++
++	zap-shader {
++		firmware-name = "qcom/sm7475/xiaomi/marble/a730_zap.mbn";
++	};
++
++	marble_gpu_opp_table: opp-table {
++		compatible = "operating-points-v2";
++
++		opp-580000000 {
++			opp-hz = /bits/ 64 <580000000>;
++			opp-level = <RPMH_REGULATOR_LEVEL_SVS_L0>;
++		};
++
++		opp-515000000 {
++			opp-hz = /bits/ 64 <515000000>;
++			opp-level = <RPMH_REGULATOR_LEVEL_SVS>;
++		};
++
++		opp-439000000 {
++			opp-hz = /bits/ 64 <439000000>;
++			opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS_L2>;
++		};
++
++		opp-364000000 {
++			opp-hz = /bits/ 64 <364000000>;
++			opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS_L1>;
++		};
++
++		opp-324000000 {
++			opp-hz = /bits/ 64 <324000000>;
++			opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS>;
++		};
++
++		opp-285000000 {
++			opp-hz = /bits/ 64 <285000000>;
++			opp-level = <RPMH_REGULATOR_LEVEL_LOW_SVS_D1>;
++		};
++
++		opp-220000000 {
++			opp-hz = /bits/ 64 <220000000>;
++			opp-level = <RPMH_REGULATOR_LEVEL_MIN_SVS>;
++		};
++	};
++};
++
++&i2c15 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	speaker_top: audio-codec@34 {
++		compatible = "awinic,aw88263s";
++		reg = <0x34>;
++		pinctrl-0 = <&speaker_top_reset_n>;
++		pinctrl-names = "default";
++		reset-gpios = <&tlmm 1 GPIO_ACTIVE_LOW>;
++		#sound-dai-cells = <0>;
++		awinic,audio-channel = <0>;
++		awinic,sync-flag;
++		firmware-name = "qcom/sm7475/xiaomi/marble/aw88263s_acf.bin";
++		sound-name-prefix = "Speaker Top";
++	};
++
++	speaker_bottom: audio-codec@35 {
++		compatible = "awinic,aw88263s";
++		reg = <0x35>;
++		pinctrl-0 = <&speaker_bottom_reset_n>;
++		pinctrl-names = "default";
++		reset-gpios = <&tlmm 120 GPIO_ACTIVE_LOW>;
++		#sound-dai-cells = <0>;
++		awinic,audio-channel = <1>;
++		awinic,sync-flag;
++		firmware-name = "qcom/sm7475/xiaomi/marble/aw88263s_acf.bin";
++		sound-name-prefix = "Speaker Bottom";
++	};
++};
++
++&i2c5 {
++	/delete-property/ pinctrl-names;
++	/delete-property/ pinctrl-0;
++	clock-frequency = <100000>;
++	status = "okay";
++
++	nxp_eusb2_repeater: redriver@4f {
++		compatible = "nxp,ptn3222";
++		reg = <0x4f>;
++		#phy-cells = <0>;
++		vdd1v8-supply = <&pm8350_s10>;
++		vdd3v3-supply = <&pm8350_l2>;
++		reset-gpios = <&pm8350c_gpios 7 GPIO_ACTIVE_LOW>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&eusb2_reset_ctrl_default>;
++	};
++
++	pm8008_i: pmic@8 {
++		compatible = "qcom,pm8008";
++		reg = <0x8>;
++
++		reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&pm8008i_active>;
++
++		vdd-l1-l2-supply = <&pm8350_s12>;
++		vdd-l3-l4-supply = <&pm8350c_bob>;
++		vdd-l5-supply = <&pm8350c_s1>;
++		vdd-l6-supply = <&pm8350c_bob>;
++		vdd-l7-supply = <&pm8350c_bob>;
++
++		regulators {
++			pm8008i_l1: ldo1 {
++				regulator-name = "pm8008i_l1";
++			};
++
++			pm8008i_l2: ldo2 {
++				regulator-name = "pm8008i_l2";
++			};
++
++			pm8008i_l3: ldo3 {
++				regulator-name = "pm8008i_l3";
++			};
++
++			pm8008i_l4: ldo4 {
++				regulator-name = "pm8008i_l4";
++			};
++
++			pm8008i_l5: ldo5 {
++				regulator-name = "pm8008i_l5";
++			};
++
++			pm8008i_l6: ldo6 {
++				regulator-name = "pm8008i_l6";
++			};
++
++			pm8008i_l7: ldo7 {
++				regulator-name = "pm8008i_l7";
++			};
++		};
++	};
++
++	pm8008_j: pmic@c {
++		compatible = "qcom,pm8008";
++		reg = <0xc>;
++
++		reset-gpios = <&tlmm 11 GPIO_ACTIVE_LOW>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&pm8008j_active>;
++
++		vdd-l1-l2-supply = <&pm8350_s12>;
++		vdd-l3-l4-supply = <&pm8350c_bob>;
++		vdd-l5-supply = <&pm8350c_s1>;
++		vdd-l6-supply = <&pm8350c_bob>;
++		vdd-l7-supply = <&pm8350c_bob>;
++
++		regulators {
++			pm8008j_l1: ldo1 {
++				regulator-name = "pm8008j_l1";
++				regulator-min-microvolt = <1000000>;
++				regulator-max-microvolt = <1000000>;
++			};
++
++			pm8008j_l2: ldo2 {
++				regulator-name = "pm8008j_l2";
++				regulator-min-microvolt = <1200000>;
++				regulator-max-microvolt = <1200000>;
++			};
++
++			pm8008j_l3: ldo3 {
++				regulator-name = "pm8008j_l3";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++			};
++
++			pm8008j_l4: ldo4 {
++				regulator-name = "pm8008j_l4";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++			};
++
++			pm8008j_l5: ldo5 {
++				regulator-name = "pm8008j_l5";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++			};
++
++			pm8008j_l6: ldo6 {
++				regulator-name = "pm8008j_l6";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++			};
++
++			pm8008j_l7: ldo7 {
++				regulator-name = "pm8008j_l7";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++			};
++		};
++	};
++};
++
++&ipa {
++	qcom,gsi-loader = "self";
++	memory-region = <&ipa_fw_mem>;
++	firmware-name = "qcom/sm7475/xiaomi/marble/ipa_fws.mdt";
++	status = "okay";
++};
++
++&iris {
++	firmware-name = "qcom/sm7475/xiaomi/marble/vpu20_4v.mbn";
++
++	status = "okay";
++
++	non-pixel {
++		iommus = <&apps_smmu 0x2184 0x400>;
++		memory-region = <&iris_arp_mem>;
++		qcom,iommu-vmid = <0xb>;
++	};
++};
++
++&mdss {
++	status = "okay";
++};
++
++&mdss_dsi0 {
++	vdda-supply = <&pm8350c_l10>;
++	status = "okay";
++
++	panel@0 {
++		compatible = "xiaomi,marble-m16t-36-02-0a";
++		reg = <0>;
++
++		reset-gpios = <&tlmm 0 GPIO_ACTIVE_LOW>;
++
++		vddio-supply = <&pm8350c_l12>;
++		vddd-supply = <&pm8350b_l1>;
++		vci-supply = <&pm8350c_l13>;
++
++		port {
++			panel_in: endpoint {
++				remote-endpoint = <&mdss_dsi0_out>;
++			};
++		};
++	};
++};
++
++&mdss_dsi0_out {
++	data-lanes = <0 1 2 3>;
++	remote-endpoint = <&panel_in>;
++};
++
++&mdss_dsi0_phy {
++	vdds-supply = <&pm8350_l5>;
++	status = "okay";
++};
++
++&pcie0 {
++	max-link-speed = <2>;
++	status = "okay";
++};
++
++&pcie0_phy {
++	compatible = "qcom,sm8475-qmp-gen3x1-pcie-phy";
++	vdda-phy-supply = <&pm8350_l5>;
++	vdda-pll-supply = <&pm8350c_l10>;
++	status = "okay";
++};
++
++&pcieport0 {
++	wifi@0 {
++		compatible = "pci17cb,1103";
++		reg = <0x10000 0x0 0x0 0x0 0x0>;
++
++		vddrfacmn-supply = <&vreg_pmu_rfa_cmn_0p8>;
++		vddaon-supply = <&vreg_pmu_aon_0p8>;
++		vddwlcx-supply = <&vreg_pmu_wlcx_0p8>;
++		vddwlmx-supply = <&vreg_pmu_wlmx_0p8>;
++		vddpcie1p8-supply = <&vreg_pmu_pcie_1p8>;
++		vddpcie0p9-supply = <&vreg_pmu_pcie_0p9>;
++		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
++		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
++		vddrfa1p8-supply = <&vreg_pmu_rfa_1p7>;
++	};
++};
++
++&pm8350_gpios {
++	vol_up_n: vol-up-n-state {
++		pins = "gpio6";
++		function = PMIC_GPIO_FUNC_NORMAL;
++		input-enable;
++		bias-pull-up;
++		power-source = <1>;
++	};
++};
++
++&pm8350b_haptics {
++	qcom,vmax-microvolt = <1450000>;
++	qcom,lra-period-us = <5880>;
++	status = "okay";
++};
++
++&pm8350c_flash {
++	status = "okay";
++
++	led-0 {
++		function = LED_FUNCTION_FLASH;
++		color = <LED_COLOR_ID_WHITE>;
++		led-sources = <1>, <4>;
++		led-max-microamp = <500000>;
++		flash-max-microamp = <1500000>;
++		flash-max-timeout-us = <1280000>;
++	};
++};
++
++&pm8350c_gpios {
++	eusb2_reset_ctrl_default: eusb2-reset-ctrl-default-state {
++		pins = "gpio7";
++		function = PMIC_GPIO_FUNC_NORMAL;
++		input-enable;
++		output-enable;
++		bias-disable;
++		power-source = <1>;
++		qcom,drive-strength = <PMIC_GPIO_STRENGTH_MED>;
++	};
++};
++
++&pmk8350_rtc {
++	status = "okay";
++};
++
++&pmk8350_vadc {
++	channel@3 {
++		reg = <PMK8350_ADC7_DIE_TEMP>;
++		label = "pmk8350-die";
++	};
++
++	channel@103 {
++		reg = <PM8350_ADC7_DIE_TEMP(1)>;
++		label = "pm8350-die";
++	};
++
++	channel@144 {
++		reg = <PM8350_ADC7_AMUX_THM1_100K_PU(1)>;
++		label = "board-therm";
++		qcom,ratiometric;
++		qcom,hw-settle-time = <200>;
++		qcom,pre-scaling = <1 1>;
++	};
++
++	channel@145 {
++		reg = <PM8350_ADC7_AMUX_THM2_100K_PU(1)>;
++		label = "flash-therm";
++		qcom,ratiometric;
++		qcom,hw-settle-time = <200>;
++		qcom,pre-scaling = <1 1>;
++	};
++
++	channel@146 {
++		reg = <PM8350_ADC7_AMUX_THM3_100K_PU(1)>;
++		label = "skin-therm";
++		qcom,ratiometric;
++		qcom,hw-settle-time = <200>;
++		qcom,pre-scaling = <1 1>;
++	};
++
++	channel@303 {
++		reg = <PM8350B_ADC7_DIE_TEMP>;
++		label = "pm8350b-die";
++	};
++
++	channel@347 {
++		reg = <PM8350B_ADC7_AMUX_THM4_100K_PU>;
++		label = "camera-therm";
++		qcom,ratiometric;
++		qcom,hw-settle-time = <200>;
++		qcom,pre-scaling = <1 1>;
++	};
++
++	channel@34d {
++		reg = <PM8350B_ADC7_GPIO4_100K_PU>;
++		label = "rf-therm";
++		qcom,ratiometric;
++		qcom,hw-settle-time = <200>;
++		qcom,pre-scaling = <1 1>;
++	};
++
++	channel@403 {
++		reg = <PMR735A_ADC7_DIE_TEMP>;
++		label = "pmr735a-die";
++	};
++
++	channel@44a {
++		reg = <PMR735A_ADC7_GPIO1_100K_PU>;
++		label = "usb-connector-therm";
++		qcom,ratiometric;
++		qcom,hw-settle-time = <200>;
++		qcom,pre-scaling = <1 1>;
++	};
++
++	channel@44b {
++		reg = <PMR735A_ADC7_GPIO2_100K_PU>;
++		label = "pmr735a-gpio2-therm";
++		qcom,ratiometric;
++		qcom,hw-settle-time = <200>;
++		qcom,pre-scaling = <1 1>;
++	};
++
++	channel@44c {
++		reg = <PMR735A_ADC7_GPIO3_100K_PU>;
++		label = "xo-therm";
++		qcom,ratiometric;
++		qcom,hw-settle-time = <200>;
++		qcom,pre-scaling = <1 1>;
++	};
++};
++
++&pon_pwrkey {
++	status = "okay";
++};
++
++&pon_resin {
++	linux,code = <KEY_VOLUMEDOWN>;
++	status = "okay";
++};
++
++&qup_spi13_cs {
++	drive-strength = <6>;
++	bias-disable;
++};
++
++&qup_spi13_data_clk {
++	drive-strength = <6>;
++	bias-disable;
++};
++
++&qup_spi4_cs {
++	/delete-property/ bias-disable;
++	drive-strength = <16>;
++	bias-pull-up;
++};
++
++&qup_spi4_data_clk {
++	drive-strength = <6>;
++	bias-disable;
++};
++
++&qupv3_id_0 {
++	status = "okay";
++};
++
++&qupv3_id_1 {
++	status = "okay";
++};
++
++&qupv3_id_2 {
++	status = "okay";
++};
++
++&remoteproc_adsp {
++	firmware-name = "qcom/sm7475/xiaomi/marble/adsp.mdt";
++	status = "okay";
++};
++
++&remoteproc_cdsp {
++	firmware-name = "qcom/sm7475/xiaomi/marble/cdsp.mdt";
++	status = "okay";
++};
++
++&remoteproc_mpss {
++	firmware-name = "qcom/sm7475/xiaomi/marble/modem.mdt";
++	status = "okay";
++};
++
++&remoteproc_slpi {
++	firmware-name = "qcom/sm7475/xiaomi/marble/slpi.mdt";
++	status = "okay";
++};
++
++&rxmacro {
++	status = "okay";
++};
++
++&sound {
++	compatible = "qcom,sm8450-sndcard";
++	model = "SM7475-Xiaomi-Marble";
++	speaker-earpiece-gpios = <&tlmm 52 GPIO_ACTIVE_HIGH>;
++
++	pinctrl-0 = <&tert_mi2s_active>;
++	pinctrl-names = "default";
++
++	clocks = <&q6prmcc LPASS_HW_MACRO_VOTE LPASS_CLK_ATTRIBUTE_COUPLE_NO>,
++		 <&q6prmcc LPASS_CLK_ID_TER_TDM_IBIT LPASS_CLK_ATTRIBUTE_COUPLE_NO>;
++	clock-names = "tdm-vote", "tdm-bclk";
++
++	qcom,tdm-rate = <96000>;
++
++	audio-routing = "Headphone Jack", "HPHL",
++			"Headphone Jack", "HPHR",
++			"IN1_HPHL", "HPHL_OUT",
++			"IN2_HPHR", "HPHR_OUT",
++			"AMIC1", "MIC BIAS1",
++			"AMIC2", "MIC BIAS2",
++			"AMIC3", "MIC BIAS3",
++			"AMIC4", "MIC BIAS3",
++			"AMIC5", "MIC BIAS3",
++			"TX SWR_INPUT0", "ADC1_OUTPUT",
++			"TX SWR_INPUT1", "ADC2_OUTPUT",
++			"TX SWR_INPUT0", "ADC3_OUTPUT",
++			"TX SWR_INPUT1", "ADC4_OUTPUT";
++
++	wcd-playback-dai-link {
++		link-name = "WCD Playback";
++
++		cpu {
++			sound-dai = <&q6apmbedai RX_CODEC_DMA_RX_0>;
++		};
++
++		codec {
++			sound-dai = <&wcd938x 0>, <&swr1 0>, <&rxmacro 0>;
++		};
++
++		platform {
++			sound-dai = <&q6apm>;
++		};
++	};
++
++	wcd-capture-dai-link {
++		link-name = "WCD Capture";
++
++		cpu {
++			sound-dai = <&q6apmbedai TX_CODEC_DMA_TX_3>;
++		};
++
++		codec {
++			sound-dai = <&wcd938x 1>, <&swr2 0>, <&txmacro 0>;
++		};
++
++		platform {
++			sound-dai = <&q6apm>;
++		};
++	};
++
++	speaker-dai-link {
++		link-name = "Speaker Playback";
++
++		cpu {
++			sound-dai = <&q6apmbedai TERTIARY_TDM_RX_0>;
++			dai-tdm-slot-num = <4>;
++			dai-tdm-slot-width = <32>;
++			dai-tdm-slot-rx-mask = <1 1 0 0>;
++		};
++
++		codec {
++			sound-dai = <&speaker_top>, <&speaker_bottom>;
++			dai-tdm-slot-num = <4>;
++			dai-tdm-slot-width = <32>;
++			dai-tdm-slot-rx-mask = <1 1 1 1>;
++		};
++
++		platform {
++			sound-dai = <&q6apm>;
++		};
++	};
++};
++
++&spi13 {
++	status = "okay";
++
++	irled@0 {
++		compatible = "ir-spi-led";
++		reg = <0>;
++		spi-max-frequency = <19200000>;
++	};
++};
++
++&spi4 {
++	status = "okay";
++
++	touchscreen@0 {
++		compatible = "goodix,gt9916";
++		reg = <0>;
++
++		interrupt-parent = <&tlmm>;
++		interrupts = <21 IRQ_TYPE_EDGE_FALLING>;
++		reset-gpios = <&tlmm 20 GPIO_ACTIVE_LOW>;
++
++		avdd-supply = <&pm8350c_l9>;
++		vddio-supply = <&pm8350c_l2>;
++
++		spi-max-frequency = <15000000>;
++
++		/* Controller coordinates use ten units per display pixel. */
++		touchscreen-size-x = <10800>;
++		touchscreen-size-y = <24000>;
++
++		pinctrl-names = "default";
++		pinctrl-0 = <&ts_int_n>, <&ts_reset_n>;
++	};
++};
++
++&swr1 {
++	status = "okay";
++
++	wcd_rx: codec@0,4 {
++		compatible = "sdw20217010d00";
++		reg = <0 4>;
++		qcom,rx-port-mapping = <1 2 3 4 5>;
++	};
++};
++
++&swr2 {
++	status = "okay";
++
++	wcd_tx: codec@0,3 {
++		compatible = "sdw20217010d00";
++		reg = <0 3>;
++		qcom,tx-port-mapping = <1 1 2 3>;
++	};
++};
++
++&tlmm {
++	gpio-reserved-ranges = <28 4>, <36 4>;
++
++	speaker_top_reset_n: speaker-top-reset-n-state {
++		pins = "gpio1";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	speaker_bottom_reset_n: speaker-bottom-reset-n-state {
++		pins = "gpio120";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	ts_reset_n: ts-reset-n-state {
++		pins = "gpio20";
++		function = "gpio";
++		drive-strength = <8>;
++		bias-pull-up;
++	};
++
++	ts_int_n: ts-int-n-state {
++		pins = "gpio21";
++		function = "gpio";
++		drive-strength = <8>;
++		bias-pull-up;
++	};
++
++	bt_en: bt-en-state {
++		pins = "gpio81";
++		function = "gpio";
++		drive-strength = <16>;
++		output-low;
++		bias-pull-down;
++	};
++
++	wlan_en: wlan-en-state {
++		pins = "gpio80";
++		function = "gpio";
++		drive-strength = <16>;
++		output-low;
++		bias-pull-down;
++	};
++
++	xo_clk_default: xo-clk-state {
++		pins = "gpio204";
++		function = "gpio";
++		drive-strength = <16>;
++		output-low;
++		bias-pull-down;
++	};
++
++	uart20_default: uart20-default-state {
++		cts-pins {
++			pins = "gpio76";
++			function = "qup20";
++			bias-disable;
++		};
++
++		rts-pins {
++			pins = "gpio77";
++			function = "qup20";
++			bias-disable;
++		};
++
++		tx-pins {
++			pins = "gpio78";
++			function = "qup20";
++			bias-disable;
++		};
++
++		rx-pins {
++			pins = "gpio79";
++			function = "qup20";
++			bias-disable;
++		};
++	};
++
++	tert_mi2s_active: tert-mi2s-active-state {
++		sck-pins {
++			pins = "gpio121";
++			function = "mi2s2_sck";
++			drive-strength = <8>;
++			bias-disable;
++		};
++
++		data0-pins {
++			pins = "gpio122";
++			function = "mi2s2_data0";
++			drive-strength = <8>;
++			bias-disable;
++		};
++
++		ws-pins {
++			pins = "gpio123";
++			function = "mi2s2_ws";
++			drive-strength = <8>;
++			bias-disable;
++		};
++
++		data1-pins {
++			pins = "gpio124";
++			function = "mi2s2_data1";
++			drive-strength = <8>;
++			bias-pull-down;
++		};
++	};
++
++	wcd_default: wcd-reset-n-active-state {
++		pins = "gpio43";
++		function = "gpio";
++		drive-strength = <16>;
++		bias-disable;
++		output-low;
++	};
++
++	pm8008i_active: pm8008i-active-state {
++		pins = "gpio6";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++		output-high;
++	};
++
++	pm8008j_active: pm8008j-active-state {
++		pins = "gpio11";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++		output-high;
++	};
++
++	cam_mclk1_default: cam-mclk1-default-state {
++		pins = "gpio101";
++		function = "cam_mclk";
++		drive-strength = <4>;
++		bias-disable;
++	};
++
++	cam_reset2_default: cam-reset2-default-state {
++		pins = "gpio24";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	cam_mclk2_default: cam-mclk2-default-state {
++		pins = "gpio102";
++		function = "cam_mclk";
++		drive-strength = <4>;
++		bias-disable;
++	};
++
++	cam_mclk2_suspend: cam-mclk2-suspend-state {
++		pins = "gpio102";
++		function = "cam_mclk";
++		drive-strength = <4>;
++		bias-pull-down;
++	};
++
++	cam_reset0_default: cam-reset0-default-state {
++		pins = "gpio126";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	cam_reset0_suspend: cam-reset0-suspend-state {
++		pins = "gpio126";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	cam_w_dvdd_en: cam-w-dvdd-en-state {
++		pins = "gpio2";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	cam_w_avdd_en: cam-w-avdd-en-state {
++		pins = "gpio64";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++};
++
++&txmacro {
++	status = "okay";
++};
++
++&uart20 {
++	pinctrl-0 = <&uart20_default>;
++	pinctrl-names = "default";
++	status = "okay";
++
++	bluetooth {
++		compatible = "qcom,wcn6855-bt";
++
++		vddrfacmn-supply = <&vreg_pmu_rfa_cmn_0p8>;
++		vddaon-supply = <&vreg_pmu_aon_0p8>;
++		vddwlcx-supply = <&vreg_pmu_wlcx_0p8>;
++		vddwlmx-supply = <&vreg_pmu_wlmx_0p8>;
++		vddbtcmx-supply = <&vreg_pmu_btcmx_0p8>;
++		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
++		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
++		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
++	};
++};
++
++&ufs_mem_hc {
++	reset-gpios = <&tlmm 210 GPIO_ACTIVE_LOW>;
++	status = "okay";
++
++	vcc-supply = <&pm8350_l7>;
++	vcc-max-microamp = <1100000>;
++	vccq-supply = <&pm8350_l9>;
++	vccq-max-microamp = <1200000>;
++};
++
++&ufs_mem_phy {
++	power-domains = <&gcc UFS_PHY_GDSC>;
++	status = "okay";
++
++	vdda-phy-supply = <&pm8350_l5>;
++	vdda-pll-supply = <&pm8350c_l10>;
++};
++
++&usb_1 {
++	qcom,select-utmi-as-pipe-clk;
++
++	dr_mode = "otg";
++	role-switch-default-mode = "peripheral";
++	maximum-speed = "high-speed";
++	phys = <&usb_1_hsphy>;
++	phy-names = "usb2-phy";
++
++	status = "okay";
++};
++
++&usb_1_dwc3_hs {
++	remote-endpoint = <&pmic_glink_hs_in>;
++};
++
++&usb_1_hsphy {
++	status = "okay";
++
++	vdd-supply = <&pm8350_l5>;
++	vdda12-supply = <&pm8350c_l10>;
++	phys = <&nxp_eusb2_repeater>;
++};
++
++&vamacro {
++	vdd-micb-supply = <&pm8350_s10>;
++
++	status = "okay";
++};

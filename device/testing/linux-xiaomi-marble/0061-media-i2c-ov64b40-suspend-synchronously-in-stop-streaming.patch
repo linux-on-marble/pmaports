@@ -1,0 +1,45 @@
+From f69af326abecdb6c179d47c23d816f64d8836001 Mon Sep 17 00:00:00 2001
+From: hovapia30 <hovapia30@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 18:30:54 +0300
+Subject: [PATCH] media: i2c: ov64b40: suspend synchronously in stop_streaming
+
+ov64b40_stop_streaming() and the start_streaming() error path release the
+runtime PM reference with pm_runtime_put(), which honours the 1000 ms
+autosuspend delay. The sensor stays powered for about a second after
+streaming stops, so switching immediately to another camera on the same
+CCI bus (imx355 from plasma-camera) times out on its first register write
+with -110.
+
+Use pm_runtime_put_sync_suspend() so ov64b40 is powered off before
+stop_streaming() returns, and log a suspend failure.
+Signed-off-by: hovapia30 <hovapia30@users.noreply.github.com>
+---
+ drivers/media/i2c/ov64b40.c | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/media/i2c/ov64b40.c b/drivers/media/i2c/ov64b40.c
+index ba8d2b873a7190..417631ef1afdde 100644
+--- a/drivers/media/i2c/ov64b40.c
++++ b/drivers/media/i2c/ov64b40.c
+@@ -167,14 +167,19 @@ static int ov64b40_start_streaming(struct ov64b40 *ov64b40,
+ 	return 0;
+ 
+ error_power_off:
+-	pm_runtime_put(ov64b40->dev);
++	pm_runtime_put_sync_suspend(ov64b40->dev);
+ 	return ret;
+ }
+ 
+ static int ov64b40_stop_streaming(struct ov64b40 *ov64b40)
+ {
++	int ret;
++
+ 	cci_write(ov64b40->cci, OV64B40_REG_STREAM, 0x00, NULL);
+-	pm_runtime_put(ov64b40->dev);
++
++	ret = pm_runtime_put_sync_suspend(ov64b40->dev);
++	if (ret < 0)
++		dev_err(ov64b40->dev, "failed to suspend: %d\n", ret);
+ 
+ 	return 0;
+ }

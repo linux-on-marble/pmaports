@@ -1,0 +1,54 @@
+From 9142c0603057444551c3da679d119f98b130fc47 Mon Sep 17 00:00:00 2001
+From: Halhadus <eneshakans45@proton.me>
+Date: Sat, 19 Dec 2026 15:00:00 +0300
+Subject: [PATCH] dt-bindings: mfd: qcom,pm8008: allow regulator-only use
+
+Some boards wire only the regulator and reset interfaces. Require GPIO
+and interrupt cells only when the corresponding controller is exposed.
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ .../devicetree/bindings/mfd/qcom,pm8008.yaml   | 18 ++++++++++--------
+ 1 file changed, 10 insertions(+), 8 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/mfd/qcom,pm8008.yaml b/Documentation/devicetree/bindings/mfd/qcom,pm8008.yaml
+index 0c6e187..ca1d1c7 100644
+--- a/Documentation/devicetree/bindings/mfd/qcom,pm8008.yaml
++++ b/Documentation/devicetree/bindings/mfd/qcom,pm8008.yaml
+@@ -12,7 +12,8 @@ maintainers:
+ description: |
+   Qualcomm Technologies, Inc. PM8008 is a dedicated camera PMIC that integrates
+   all the necessary power management, housekeeping, and interface support
+-  functions into a single IC.
++  functions into a single IC. GPIO, interrupt and thermal interfaces are
++  optional when the PMIC is used only as a regulator provider.
+ 
+ properties:
+   compatible:
+@@ -88,18 +89,19 @@ properties:
+ required:
+   - compatible
+   - reg
+-  - interrupts
+   - vdd-l1-l2-supply
+   - vdd-l3-l4-supply
+   - vdd-l5-supply
+   - vdd-l6-supply
+   - vdd-l7-supply
+-  - gpio-controller
+-  - "#gpio-cells"
+-  - gpio-ranges
+-  - interrupt-controller
+-  - "#interrupt-cells"
+-  - "#thermal-sensor-cells"
++
++dependentRequired:
++  gpio-controller:
++    - "#gpio-cells"
++    - gpio-ranges
++  interrupt-controller:
++    - "#interrupt-cells"
++    - interrupts
+ 
+ additionalProperties: false
+ 

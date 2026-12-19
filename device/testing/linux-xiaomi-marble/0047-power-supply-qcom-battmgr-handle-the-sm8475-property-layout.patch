@@ -1,0 +1,255 @@
+From 78d50ec6fee1951720030f4023df9f55e13f351f Mon Sep 17 00:00:00 2001
+From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
+Date: Sat, 19 Dec 2026 21:00:00 +0300
+Subject: [PATCH] power: supply: qcom_battmgr: handle the SM8475 property
+ layout
+
+Handle the SM8475 battery property layout and signed current convention.
+Use the static design capacity to select charge units consistently, so a
+small remaining charge cannot change the reported unit scale.
+
+Treat SM8475 Xiaomi status messages and notifications as supply-change
+events. Keep unsolicited status traffic separate from synchronous property
+request completion and reject truncated GLINK headers.
+
+Co-developed-by: Halhadus <eneshakans45@proton.me>
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ drivers/power/supply/qcom_battmgr.c | 117 +++++++++++++++++++++++++++++++++---
+ 1 file changed, 110 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/power/supply/qcom_battmgr.c b/drivers/power/supply/qcom_battmgr.c
+index 636d6f6..453e527 100644
+--- a/drivers/power/supply/qcom_battmgr.c
++++ b/drivers/power/supply/qcom_battmgr.c
+@@ -23,15 +23,19 @@
+ enum qcom_battmgr_variant {
+ 	QCOM_BATTMGR_SC8280XP,
+ 	QCOM_BATTMGR_SM8350,
++	QCOM_BATTMGR_SM8475,
+ 	QCOM_BATTMGR_SM8550,
+ 	QCOM_BATTMGR_X1E80100,
+ };
+ 
++#define BATT_TIME_UNKNOWN		0xffff
++
+ #define BATTMGR_BAT_STATUS		0x1
+ 
+ #define BATTMGR_REQUEST_NOTIFICATION	0x4
+ 
+ #define BATTMGR_NOTIFICATION		0x7
++#define BATTMGR_XM_STATUS		0x50
+ #define NOTIF_BAT_PROPERTY		0x30
+ #define NOTIF_USB_PROPERTY		0x32
+ #define NOTIF_WLS_PROPERTY		0x34
+@@ -461,10 +465,46 @@ static int qcom_battmgr_bat_sm8350_update(struct qcom_battmgr *battmgr,
+ 	if (psp >= ARRAY_SIZE(sm8350_bat_prop_map))
+ 		return -EINVAL;
+ 
++	/*
++	 * The SM8475 firmware answers BATT_POWER_NOW with a constant 10 W
++	 * placeholder, so derive it from voltage and current instead.
++	 */
++	if (battmgr->variant == QCOM_BATTMGR_SM8475 &&
++	    psp == POWER_SUPPLY_PROP_POWER_NOW) {
++		mutex_lock(&battmgr->lock);
++		ret = qcom_battmgr_request_property(battmgr, BATTMGR_BAT_PROPERTY_GET,
++						    BATT_VOLT_NOW, 0);
++		if (!ret)
++			ret = qcom_battmgr_request_property(battmgr, BATTMGR_BAT_PROPERTY_GET,
++							    BATT_CURR_NOW, 0);
++		if (!ret)
++			battmgr->status.power_now =
++				div_s64((s64)battmgr->status.voltage_now *
++					battmgr->status.current_now, MICRO);
++		mutex_unlock(&battmgr->lock);
++		return ret;
++	}
++
+ 	prop = sm8350_bat_prop_map[psp];
++	/*
++	 * The SM8475 firmware inserts BATT_CONSTANT_CURRENT at id 12, which
++	 * shifts BATT_TEMP and every later battery property by one.
++	 */
++	if (battmgr->variant == QCOM_BATTMGR_SM8475 && prop >= BATT_TEMP)
++		prop++;
+ 
+ 	mutex_lock(&battmgr->lock);
++	if (battmgr->variant == QCOM_BATTMGR_SM8475 &&
++	    !battmgr->info.design_capacity &&
++	    (psp == POWER_SUPPLY_PROP_CHARGE_FULL ||
++	     psp == POWER_SUPPLY_PROP_CHARGE_COUNTER)) {
++		ret = qcom_battmgr_request_property(battmgr, BATTMGR_BAT_PROPERTY_GET,
++						  BATT_CHG_FULL_DESIGN + 1, 0);
++		if (ret)
++			goto out_unlock;
++	}
+ 	ret = qcom_battmgr_request_property(battmgr, BATTMGR_BAT_PROPERTY_GET, prop, 0);
++out_unlock:
+ 	mutex_unlock(&battmgr->lock);
+ 
+ 	return ret;
+@@ -509,6 +549,21 @@ out_unlock:
+ 	return ret;
+ }
+ 
++/*
++ * Some phone firmware (SM8475) counts charge in mAh, while the power supply
++ * API wants µAh. Other firmware revisions already report µAh, which is far
++ * above the mAh range of any handset cell. Derive the scale from the static
++ * design capacity so it cannot change as the battery discharges.
++ */
++static int qcom_battmgr_capacity(struct qcom_battmgr *battmgr, unsigned int value)
++{
++	if (battmgr->variant == QCOM_BATTMGR_SM8475 &&
++	    battmgr->info.design_capacity && battmgr->info.design_capacity < 100000)
++		return value * 1000;
++
++	return value;
++}
++
+ static int qcom_battmgr_bat_get_property(struct power_supply *psy,
+ 					 enum power_supply_property psp,
+ 					 union power_supply_propval *val)
+@@ -568,25 +623,25 @@ static int qcom_battmgr_bat_get_property(struct power_supply *psy,
+ 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
+ 		if (unit != QCOM_BATTMGR_UNIT_mAh)
+ 			return -ENODATA;
+-		val->intval = battmgr->info.design_capacity;
++		val->intval = qcom_battmgr_capacity(battmgr, battmgr->info.design_capacity);
+ 		break;
+ 	case POWER_SUPPLY_PROP_CHARGE_FULL:
+ 		if (unit != QCOM_BATTMGR_UNIT_mAh)
+ 			return -ENODATA;
+-		val->intval = battmgr->info.last_full_capacity;
++		val->intval = qcom_battmgr_capacity(battmgr, battmgr->info.last_full_capacity);
+ 		break;
+ 	case POWER_SUPPLY_PROP_CHARGE_EMPTY:
+ 		if (unit != QCOM_BATTMGR_UNIT_mAh)
+ 			return -ENODATA;
+-		val->intval = battmgr->info.capacity_low;
++		val->intval = qcom_battmgr_capacity(battmgr, battmgr->info.capacity_low);
+ 		break;
+ 	case POWER_SUPPLY_PROP_CHARGE_NOW:
+ 		if (unit != QCOM_BATTMGR_UNIT_mAh)
+ 			return -ENODATA;
+-		val->intval = battmgr->status.capacity;
++		val->intval = qcom_battmgr_capacity(battmgr, battmgr->status.capacity);
+ 		break;
+ 	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
+-		val->intval = battmgr->info.charge_count;
++		val->intval = qcom_battmgr_capacity(battmgr, battmgr->info.charge_count);
+ 		break;
+ 	case POWER_SUPPLY_PROP_ENERGY_FULL_DESIGN:
+ 		if (unit != QCOM_BATTMGR_UNIT_mWh)
+@@ -623,9 +678,13 @@ static int qcom_battmgr_bat_get_property(struct power_supply *psy,
+ 		val->intval = battmgr->status.soh_percent;
+ 		break;
+ 	case POWER_SUPPLY_PROP_TIME_TO_EMPTY_AVG:
++		if (battmgr->status.discharge_time == BATT_TIME_UNKNOWN)
++			return -ENODATA;
+ 		val->intval = battmgr->status.discharge_time;
+ 		break;
+ 	case POWER_SUPPLY_PROP_TIME_TO_FULL_AVG:
++		if (battmgr->status.charge_time == BATT_TIME_UNKNOWN)
++			return -ENODATA;
+ 		val->intval = battmgr->status.charge_time;
+ 		break;
+ 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD:
+@@ -1189,6 +1248,17 @@ static const struct power_supply_desc sm8350_wls_psy_desc = {
+ 	.get_property = qcom_battmgr_wls_get_property,
+ };
+ 
++/* Xiaomi status events invalidate public supply properties, not request ACKs. */
++static void qcom_battmgr_sm8475_status_changed(struct qcom_battmgr *battmgr)
++{
++	if (battmgr->bat_psy)
++		power_supply_changed(battmgr->bat_psy);
++	if (battmgr->usb_psy)
++		power_supply_changed(battmgr->usb_psy);
++	if (battmgr->wls_psy)
++		power_supply_changed(battmgr->wls_psy);
++}
++
+ static void qcom_battmgr_notification(struct qcom_battmgr *battmgr,
+ 				      const struct qcom_battmgr_message *msg,
+ 				      int len)
+@@ -1203,6 +1273,11 @@ static void qcom_battmgr_notification(struct qcom_battmgr *battmgr,
+ 
+ 	notification = le32_to_cpu(msg->notification);
+ 	notification &= 0xff;
++	if (notification == BATTMGR_XM_STATUS &&
++	    battmgr->variant == QCOM_BATTMGR_SM8475) {
++		qcom_battmgr_sm8475_status_changed(battmgr);
++		return;
++	}
+ 	switch (notification) {
+ 	case NOTIF_BAT_INFO:
+ 		battmgr->info.valid = false;
+@@ -1409,6 +1484,15 @@ static void qcom_battmgr_sm8350_callback(struct qcom_battmgr *battmgr,
+ 	switch (opcode) {
+ 	case BATTMGR_BAT_PROPERTY_GET:
+ 		property = le32_to_cpu(resp->intval.property);
++		/* Map the SM8475 firmware's shifted ids back to the mainline ones. */
++		if (battmgr->variant == QCOM_BATTMGR_SM8475 && property >= BATT_TEMP) {
++			if (property == BATT_TEMP) {
++				/* BATT_CONSTANT_CURRENT, never requested */
++				battmgr->error = -ENODATA;
++				goto out_complete;
++			}
++			property--;
++		}
+ 		if (property == BATT_MODEL_NAME) {
+ 			if (payload_len != sizeof(resp->strval)) {
+ 				dev_warn(battmgr->dev,
+@@ -1460,7 +1544,9 @@ static void qcom_battmgr_sm8350_callback(struct qcom_battmgr *battmgr,
+ 			battmgr->info.voltage_max = le32_to_cpu(resp->intval.value);
+ 			break;
+ 		case BATT_CURR_NOW:
+-			battmgr->status.current_now = le32_to_cpu(resp->intval.value);
++			battmgr->status.current_now = (s32)le32_to_cpu(resp->intval.value);
++			if (battmgr->variant == QCOM_BATTMGR_SM8475)
++				battmgr->status.current_now = -battmgr->status.current_now;
+ 			break;
+ 		case BATT_TEMP:
+ 			val = le32_to_cpu(resp->intval.value);
+@@ -1600,7 +1686,20 @@ static void qcom_battmgr_callback(const void *data, size_t len, void *priv)
+ {
+ 	const struct pmic_glink_hdr *hdr = data;
+ 	struct qcom_battmgr *battmgr = priv;
+-	unsigned int opcode = le32_to_cpu(hdr->opcode);
++	unsigned int opcode;
++
++	if (len < sizeof(*hdr)) {
++		dev_warn(battmgr->dev, "ignoring message with invalid length\n");
++		return;
++	}
++
++	opcode = le32_to_cpu(hdr->opcode);
++	/* No Xiaomi status request is issued by this driver. */
++	if (opcode == BATTMGR_XM_STATUS &&
++	    battmgr->variant == QCOM_BATTMGR_SM8475) {
++		qcom_battmgr_sm8475_status_changed(battmgr);
++		return;
++	}
+ 
+ 	if (opcode == BATTMGR_NOTIFICATION)
+ 		qcom_battmgr_notification(battmgr, data, len);
+@@ -1643,6 +1742,7 @@ static const struct of_device_id qcom_battmgr_of_variants[] = {
+ 	{ .compatible = "qcom,kaanapali-pmic-glink", .data = (void *)QCOM_BATTMGR_SM8550 },
+ 	{ .compatible = "qcom,sc8180x-pmic-glink", .data = (void *)QCOM_BATTMGR_SC8280XP },
+ 	{ .compatible = "qcom,sc8280xp-pmic-glink", .data = (void *)QCOM_BATTMGR_SC8280XP },
++	{ .compatible = "qcom,sm8475-pmic-glink", .data = (void *)QCOM_BATTMGR_SM8475 },
+ 	{ .compatible = "qcom,sm8550-pmic-glink", .data = (void *)QCOM_BATTMGR_SM8550 },
+ 	{ .compatible = "qcom,x1e80100-pmic-glink", .data = (void *)QCOM_BATTMGR_X1E80100 },
+ 	/* Unmatched devices falls back to QCOM_BATTMGR_SM8350 */
+@@ -1685,6 +1785,9 @@ static int qcom_battmgr_probe(struct auxiliary_device *adev,
+ 	else
+ 		battmgr->variant = QCOM_BATTMGR_SM8350;
+ 
++	if (battmgr->variant == QCOM_BATTMGR_SM8475)
++		battmgr->unit = QCOM_BATTMGR_UNIT_mAh;
++
+ 	ret = qcom_battmgr_charge_control_thresholds_init(battmgr);
+ 	if (ret < 0)
+ 		return dev_err_probe(dev, ret,

@@ -1,0 +1,34 @@
+From fb545a43b4115dbfb017a12997b987c53eb69310 Mon Sep 17 00:00:00 2001
+From: Simayon <simayonthampi@gmail.com>
+Date: Tue, 17 Nov 2026 07:35:51 +0530
+Subject: [PATCH] clk: qcom: gcc-sm8450: Take the SM8475's 850 MHz from GPLL3
+
+On SM8475 the 850 MHz rate of the UFS PHY AXI and unipro core clocks is
+not GPLL2's but GPLL3's. With GPLL2 the clock is switched to a PLL that
+does not run at that rate and the UFS host does not initialise.
+---
+ drivers/clk/qcom/gcc-sm8450.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/clk/qcom/gcc-sm8450.c b/drivers/clk/qcom/gcc-sm8450.c
+index b18bb34889ab28..9d8a11c5f011e9 100644
+--- a/drivers/clk/qcom/gcc-sm8450.c
++++ b/drivers/clk/qcom/gcc-sm8450.c
+@@ -1068,7 +1068,7 @@ static const struct freq_tbl sm8475_ftbl_gcc_ufs_phy_axi_clk_src[] = {
+ 	F(300000000, P_GCC_GPLL0_OUT_MAIN, 2, 0, 0),
+ 	F(600000000, P_GCC_GPLL0_OUT_MAIN, 1, 0, 0),
+ 	F(806400000, P_SM8475_GCC_GPLL2_OUT_EVEN, 1, 0, 0),
+-	F(850000000, P_SM8475_GCC_GPLL2_OUT_EVEN, 1, 0, 0),
++	F(850000000, P_SM8475_GCC_GPLL3_OUT_EVEN, 1, 0, 0),
+ 	{ }
+ };
+ 
+@@ -1110,7 +1110,7 @@ static const struct freq_tbl sm8475_ftbl_gcc_ufs_phy_ice_core_clk_src[] = {
+ 	F(300000000, P_GCC_GPLL0_OUT_MAIN, 2, 0, 0),
+ 	F(600000000, P_GCC_GPLL0_OUT_MAIN, 1, 0, 0),
+ 	F(806400000, P_SM8475_GCC_GPLL2_OUT_EVEN, 1, 0, 0),
+-	F(850000000, P_SM8475_GCC_GPLL2_OUT_EVEN, 1, 0, 0),
++	F(850000000, P_SM8475_GCC_GPLL3_OUT_EVEN, 1, 0, 0),
+ 	{ }
+ };
+ 

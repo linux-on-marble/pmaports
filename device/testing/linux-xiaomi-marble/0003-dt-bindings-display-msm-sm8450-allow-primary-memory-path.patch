@@ -1,0 +1,29 @@
+From 64be9a332b34c2a2c7f1e451f5413e63b9ddc194 Mon Sep 17 00:00:00 2001
+From: Halhadus <eneshakans45@proton.me>
+Date: Sat, 19 Dec 2026 15:00:00 +0300
+Subject: [PATCH] dt-bindings: display: msm: sm8450: allow primary memory path
+
+Allow the two-path configuration supported by the common MDSS binding
+when display traffic uses the primary memory interconnect.
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ .../devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml       | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml b/Documentation/devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml
+index 747a2e9..4af9636 100644
+--- a/Documentation/devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml
++++ b/Documentation/devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml
+@@ -30,9 +30,11 @@ properties:
+     maxItems: 1
+ 
+   interconnects:
++    minItems: 2
+     maxItems: 3
+ 
+   interconnect-names:
++    minItems: 2
+     maxItems: 3
+ 
+ patternProperties:

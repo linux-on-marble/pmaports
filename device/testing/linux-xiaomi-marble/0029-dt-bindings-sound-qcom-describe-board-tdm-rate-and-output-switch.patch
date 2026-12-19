@@ -1,0 +1,44 @@
+From 1762f6399ef9f803dcd6b089ab0bc543b75326ef Mon Sep 17 00:00:00 2001
+From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
+Date: Sat, 19 Dec 2026 15:00:00 +0300
+Subject: [PATCH] dt-bindings: sound: qcom: describe board TDM rate and output
+ switch
+
+Describe an optional earpiece output switch, fixed TDM sample rate and
+LPASS resource/bit clocks for boards with external TDM amplifiers.
+
+Co-developed-by: Halhadus <eneshakans45@proton.me>
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+diff --git a/Documentation/devicetree/bindings/sound/qcom,sm8250.yaml b/Documentation/devicetree/bindings/sound/qcom,sm8250.yaml
+--- a/Documentation/devicetree/bindings/sound/qcom,sm8250.yaml
++++ b/Documentation/devicetree/bindings/sound/qcom,sm8250.yaml
+@@ -76,6 +76,28 @@
+     $ref: /schemas/types.yaml#/definitions/string
+     description: User visible long sound card name
+ 
++  clocks:
++    items:
++      - description: LPASS hardware resource vote for the TDM interface
++      - description: TDM interface bit clock
++
++  clock-names:
++    items:
++      - const: tdm-vote
++      - const: tdm-bclk
++
++  speaker-earpiece-gpios:
++    maxItems: 1
++    description:
++      GPIO controlling an amplifier output switch. The active state routes
++      the amplifier to the earpiece, and the inactive state to the speaker.
++
++  qcom,tdm-rate:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    description:
++      Fixed sample rate of the TDM back ends, for boards whose amplifier
++      firmware profile is tuned for a rate other than the default 48 kHz.
++
+ patternProperties:
+   ".*-dai-link$":
+     description:

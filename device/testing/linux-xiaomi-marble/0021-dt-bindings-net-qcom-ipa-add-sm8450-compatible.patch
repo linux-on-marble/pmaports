@@ -1,0 +1,20 @@
+From 509ba16f40b74450a8d891e844d40b82cfc31883 Mon Sep 17 00:00:00 2001
+From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
+Date: Mon, 14 Dec 2026 16:05:55 +0800
+Subject: [PATCH] dt-bindings: net: qcom,ipa: Add SM8450 compatible
+
+SM8450 and SM8475 have IPA version 5.1.
+---
+ Documentation/devicetree/bindings/net/qcom,ipa.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/net/qcom,ipa.yaml b/Documentation/devicetree/bindings/net/qcom,ipa.yaml
+index f26482935b764d..df632fd65ca75a 100644
+--- a/Documentation/devicetree/bindings/net/qcom,ipa.yaml
++++ b/Documentation/devicetree/bindings/net/qcom,ipa.yaml
+@@ -53,4 +53,5 @@ properties:
+           - qcom,sdx65-ipa
+           - qcom,sm6350-ipa
+           - qcom,sm8350-ipa
++          - qcom,sm8450-ipa
+           - qcom,sm8550-ipa

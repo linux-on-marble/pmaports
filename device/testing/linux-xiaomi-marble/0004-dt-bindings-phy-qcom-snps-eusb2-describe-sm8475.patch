@@ -1,0 +1,25 @@
+From 4b888b6157e4fdb32697676b29ce786cc1f0f46f Mon Sep 17 00:00:00 2001
+From: Halhadus <eneshakans45@proton.me>
+Date: Sat, 19 Dec 2026 15:00:00 +0300
+Subject: [PATCH] dt-bindings: phy: qcom,snps-eusb2: describe SM8475
+
+SM8475 uses the SNPS eUSB2 PHY programming model with the SM8550
+fallback.
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml b/Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml
+index 096f6b5..2f8bb38 100644
+--- a/Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml
++++ b/Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml
+@@ -21,6 +21,7 @@ properties:
+               - qcom,milos-snps-eusb2-phy
+               - qcom,sar2130p-snps-eusb2-phy
+               - qcom,sdx75-snps-eusb2-phy
++              - qcom,sm8475-snps-eusb2-phy
+               - qcom,sm8650-snps-eusb2-phy
+               - qcom,x1e80100-snps-eusb2-phy
+           - const: qcom,sm8550-snps-eusb2-phy

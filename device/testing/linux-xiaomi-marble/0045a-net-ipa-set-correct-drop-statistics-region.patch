@@ -1,0 +1,36 @@
+From 9def9f2308ea3d57b2b5d66c89b751f2cd3ae7f9 Mon Sep 17 00:00:00 2001
+From: Nazar Kompanets <xlie7669@gmail.com>
+Date: Mon, 30 Nov 2026 02:50:09 +0200
+Subject: [PATCH] net: ipa: set correct `IPA_MEM_STATS_DROP`
+
+in downstream kernel sources i found that in sm8450 kernel source `q6_stats_drop_ofst` replace `stats_drop_ofst` https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8450/blob/oneplus/sm8450_v_15.0.0_oneplus_10_pro/vendor/qcom/opensource/dataipa/drivers/platform/msm/ipa/ipa_v3/ipa_qmi_service.c#L701C1-L706C66  https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8850/blob/oneplus/sm8850_b_16.0.0_oneplus_15/vendor/qcom/opensource/dataipa/drivers/platform/msm/ipa/ipa_v3/ipa_qmi_service.c#L696C1-L701C63
+---
+ drivers/net/ipa/data/ipa_data-v5.1.c | 8 +-------
+ 1 file changed, 1 insertion(+), 7 deletions(-)
+
+diff --git a/drivers/net/ipa/data/ipa_data-v5.1.c b/drivers/net/ipa/data/ipa_data-v5.1.c
+index 03de51ae681945..cc9d3bae185431 100644
+--- a/drivers/net/ipa/data/ipa_data-v5.1.c
++++ b/drivers/net/ipa/data/ipa_data-v5.1.c
+@@ -395,12 +395,6 @@ static const struct ipa_mem ipa_mem_local_data[] = {
+ 		.size		= 0x0ba0,
+ 		.canary_count	= 2,
+ 	},
+-	{
+-		.id		= IPA_MEM_STATS_DROP,
+-		.offset		= 0x3870,
+-		.size		= 0x0020,
+-		.canary_count	= 0,
+-	},
+ 	{
+ 		.id		= IPA_MEM_MODEM,
+ 		.offset		= 0x3898,
+@@ -420,7 +414,7 @@ static const struct ipa_mem ipa_mem_local_data[] = {
+ 		.canary_count	= 2,
+ 	},
+ 	{
+-		.id		= IPA_MEM_MODEM_STATS_DROP,
++		.id		= IPA_MEM_STATS_DROP,
+ 		.offset		= 0x4fe8,
+ 		.size		= 0x0018,
+ 		.canary_count	= 0,

@@ -1,0 +1,23 @@
+From 9e4d9fce2247d4c1ac6481332ab158127266419b Mon Sep 17 00:00:00 2001
+From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
+Date: Fri, 9 Oct 2026 18:40:25 +0800
+Subject: [PATCH] dt-bindings: interconnect: qcom,osm-l3: add SM8450 compatible
+
+Add compatible string for the EPSS L3 cache interconnect provider on
+Snapdragon SM8450/SM8475.
+---
+ Documentation/devicetree/bindings/interconnect/qcom,osm-l3.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/interconnect/qcom,osm-l3.yaml b/Documentation/devicetree/bindings/interconnect/qcom,osm-l3.yaml
+index 3b8ebe17a9760c..76a635d1a8069e 100644
+--- a/Documentation/devicetree/bindings/interconnect/qcom,osm-l3.yaml
++++ b/Documentation/devicetree/bindings/interconnect/qcom,osm-l3.yaml
+@@ -37,6 +37,7 @@ properties:
+               - qcom,sm6375-cpucp-l3
+               - qcom,sm8250-epss-l3
+               - qcom,sm8350-epss-l3
++              - qcom,sm8450-epss-l3
+               - qcom,sm8550-epss-l3
+               - qcom,sm8650-epss-l3
+           - const: qcom,epss-l3

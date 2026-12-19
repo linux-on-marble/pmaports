@@ -1,0 +1,220 @@
+From e1bd2d5ed6bcbedc054b483d4a85bdaddcb1a4d9 Mon Sep 17 00:00:00 2001
+From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
+Date: Sat, 19 Dec 2026 15:00:00 +0300
+Subject: [PATCH] drm/msm: size video-mode DSC links from the DSI format
+
+Calculate the video-mode DSC link clock from the negotiated DSI format
+instead of assuming a 24-bit uncompressed input for every panel.
+
+Co-developed-by: Halhadus <eneshakans45@proton.me>
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c   | 19 +++++++++++++++
+ drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h   |  2 ++
+ .../drm/msm/disp/dpu1/dpu_encoder_phys_vid.c  |  6 ++++-
+ drivers/gpu/drm/msm/dsi/dsi.c                 |  5 ++++
+ drivers/gpu/drm/msm/dsi/dsi.h                 |  1 +
+ drivers/gpu/drm/msm/dsi/dsi_host.c            | 24 +++++++++++++------
+ drivers/gpu/drm/msm/msm_drv.h                 |  5 ++++
+ 7 files changed, 54 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
+index 0a6be69..f1e228b 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.c
+@@ -291,6 +291,25 @@ bool dpu_encoder_is_widebus_enabled(const struct drm_encoder *drm_enc)
+ 	return false;
+ }
+ 
++/**
++ * dpu_encoder_get_link_bpp - bits that the link carries per pixel clock
++ * @drm_enc:    Pointer to previously created drm encoder structure
++ *
++ * A DSI link carries its compressed stream in the pixels of the DSI format.
++ * Returns 0 when the link does not say, for example for DP.
++ */
++unsigned int dpu_encoder_get_link_bpp(const struct drm_encoder *drm_enc)
++{
++	const struct dpu_encoder_virt *dpu_enc = to_dpu_encoder_virt(drm_enc);
++	struct msm_drm_private *priv = drm_enc->dev->dev_private;
++	const struct msm_display_info *disp_info = &dpu_enc->disp_info;
++
++	if (disp_info->intf_type == INTF_DSI)
++		return msm_dsi_get_link_bpp(priv->kms->dsi[disp_info->h_tile_instance[0]]);
++
++	return 0;
++}
++
+ /**
+  * dpu_encoder_is_dsc_enabled - indicate whether dsc is enabled
+  *				for the encoder.
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
+index 4942097..f15b109 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder.h
+@@ -72,6 +72,8 @@ int dpu_encoder_get_vsync_count(struct drm_encoder *drm_enc);
+ 
+ bool dpu_encoder_is_widebus_enabled(const struct drm_encoder *drm_enc);
+ 
++unsigned int dpu_encoder_get_link_bpp(const struct drm_encoder *drm_enc);
++
+ bool dpu_encoder_is_dsc_enabled(const struct drm_encoder *drm_enc);
+ 
+ int dpu_encoder_get_crc_values_cnt(const struct drm_encoder *drm_enc);
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
+index 2ac517d..00943cb 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
+@@ -130,12 +130,16 @@ static void drm_mode_to_intf_timing_params(
+ 	if (phys_enc->hw_intf->cap->type != INTF_DP && timing->compression_en) {
+ 		struct drm_dsc_config *dsc =
+ 		       dpu_encoder_get_dsc_config(phys_enc->parent);
++		unsigned int link_bpp = dpu_encoder_get_link_bpp(phys_enc->parent);
++
++		if (!link_bpp)
++			link_bpp = dsc->bits_per_component * 3;
+ 		/*
+ 		 * TODO: replace drm_dsc_get_bpp_int with logic to handle
+ 		 * fractional part if there is fraction
+ 		 */
+ 		timing->width = DIV_ROUND_UP(timing->width * drm_dsc_get_bpp_int(dsc),
+-					     dsc->bits_per_component * 3);
++					     link_bpp);
+ 		timing->xres = timing->width;
+ 		timing->dce_bytes_per_line = msm_dsc_get_bytes_per_line(dsc);
+ 	}
+diff --git a/drivers/gpu/drm/msm/dsi/dsi.c b/drivers/gpu/drm/msm/dsi/dsi.c
+index 3c9f01e..1b49286 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi.c
++++ b/drivers/gpu/drm/msm/dsi/dsi.c
+@@ -22,6 +22,11 @@ bool msm_dsi_wide_bus_enabled(struct msm_dsi *msm_dsi)
+ 	return msm_dsi_host_is_wide_bus_enabled(msm_dsi->host);
+ }
+ 
++unsigned int msm_dsi_get_link_bpp(struct msm_dsi *msm_dsi)
++{
++	return msm_dsi_host_get_link_bpp(msm_dsi->host);
++}
++
+ static int dsi_get_phy(struct msm_dsi *msm_dsi)
+ {
+ 	struct platform_device *pdev = msm_dsi->pdev;
+diff --git a/drivers/gpu/drm/msm/dsi/dsi.h b/drivers/gpu/drm/msm/dsi/dsi.h
+index 93c028a..df968f9 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi.h
++++ b/drivers/gpu/drm/msm/dsi/dsi.h
+@@ -123,6 +123,7 @@ void msm_dsi_host_snapshot(struct msm_disp_state *disp_state, struct mipi_dsi_ho
+ void msm_dsi_host_test_pattern_en(struct mipi_dsi_host *host);
+ struct drm_dsc_config *msm_dsi_host_get_dsc_config(struct mipi_dsi_host *host);
+ bool msm_dsi_host_is_wide_bus_enabled(struct mipi_dsi_host *host);
++unsigned int msm_dsi_host_get_link_bpp(struct mipi_dsi_host *host);
+ 
+ /* dsi phy */
+ struct msm_dsi_phy;
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index d92659d..cd89ed2 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -603,7 +603,7 @@ void dsi_link_clk_disable_v2(struct msm_dsi_host *msm_host)
+ static unsigned long
+ dsi_adjust_pclk_for_compression(const struct drm_display_mode *mode,
+ 				const struct drm_dsc_config *dsc,
+-				bool is_bonded_dsi)
++				bool is_bonded_dsi, unsigned int link_bpp)
+ {
+ 	int hdisplay, new_hdisplay, new_htotal;
+ 
+@@ -618,7 +618,7 @@ dsi_adjust_pclk_for_compression(const struct drm_display_mode *mode,
+ 		hdisplay /= 2;
+ 
+ 	new_hdisplay = DIV_ROUND_UP(hdisplay * drm_dsc_get_bpp_int(dsc),
+-				    dsc->bits_per_component * 3);
++				    link_bpp);
+ 
+ 	if (is_bonded_dsi)
+ 		new_hdisplay *= 2;
+@@ -628,7 +628,8 @@ dsi_adjust_pclk_for_compression(const struct drm_display_mode *mode,
+ 	return mult_frac(mode->clock * 1000u, new_htotal, mode->htotal);
+ }
+ 
+-static unsigned long dsi_get_pclk_rate(const struct drm_display_mode *mode,
++static unsigned long dsi_get_pclk_rate(struct msm_dsi_host *msm_host,
++		const struct drm_display_mode *mode,
+ 		const struct drm_dsc_config *dsc, bool is_bonded_dsi)
+ {
+ 	unsigned long pclk_rate;
+@@ -636,7 +637,8 @@ static unsigned long dsi_get_pclk_rate(const struct drm_display_mode *mode,
+ 	pclk_rate = mode->clock * 1000u;
+ 
+ 	if (dsc)
+-		pclk_rate = dsi_adjust_pclk_for_compression(mode, dsc, is_bonded_dsi);
++		pclk_rate = dsi_adjust_pclk_for_compression(mode, dsc, is_bonded_dsi,
++			mipi_dsi_pixel_format_to_bpp(msm_host->format));
+ 
+ 	/*
+ 	 * For bonded DSI mode, the current DRM mode has the complete width of the
+@@ -656,7 +658,7 @@ unsigned long dsi_byte_clk_get_rate(struct mipi_dsi_host *host, bool is_bonded_d
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	u8 lanes = msm_host->lanes;
+ 	u32 bpp = mipi_dsi_pixel_format_to_bpp(msm_host->format);
+-	unsigned long pclk_rate = dsi_get_pclk_rate(mode, msm_host->dsc, is_bonded_dsi);
++	unsigned long pclk_rate = dsi_get_pclk_rate(msm_host, mode, msm_host->dsc, is_bonded_dsi);
+ 	unsigned long pclk_bpp;
+ 
+ 	if (lanes == 0) {
+@@ -675,7 +677,8 @@ unsigned long dsi_byte_clk_get_rate(struct mipi_dsi_host *host, bool is_bonded_d
+ 
+ static void dsi_calc_pclk(struct msm_dsi_host *msm_host, bool is_bonded_dsi)
+ {
+-	msm_host->pixel_clk_rate = dsi_get_pclk_rate(msm_host->mode, msm_host->dsc, is_bonded_dsi);
++	msm_host->pixel_clk_rate = dsi_get_pclk_rate(msm_host, msm_host->mode,
++						 msm_host->dsc, is_bonded_dsi);
+ 	msm_host->byte_clk_rate = dsi_byte_clk_get_rate(&msm_host->base, is_bonded_dsi,
+ 							msm_host->mode);
+ 
+@@ -808,6 +811,13 @@ static bool msm_dsi_host_version_geq(struct msm_dsi_host *msm_host,
+ 	       msm_host->cfg_hnd->minor >= minor);
+ }
+ 
++unsigned int msm_dsi_host_get_link_bpp(struct mipi_dsi_host *host)
++{
++	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
++
++	return mipi_dsi_pixel_format_to_bpp(msm_host->format);
++}
++
+ bool msm_dsi_host_is_wide_bus_enabled(struct mipi_dsi_host *host)
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+@@ -1068,7 +1078,7 @@ static void dsi_timing_setup(struct msm_dsi_host *msm_host, bool is_bonded_dsi)
+ 		h_total -= hdisplay;
+ 		if (wide_bus_enabled) {
+ 			if (msm_host->mode_flags & MIPI_DSI_MODE_VIDEO)
+-				bits_per_pclk = dsc->bits_per_component * 3;
++				bits_per_pclk = mipi_dsi_pixel_format_to_bpp(msm_host->format);
+ 			else
+ 				bits_per_pclk = 48;
+ 		} else {
+diff --git a/drivers/gpu/drm/msm/msm_drv.h b/drivers/gpu/drm/msm/msm_drv.h
+index eb4bbae..bde1b8d 100644
+--- a/drivers/gpu/drm/msm/msm_drv.h
++++ b/drivers/gpu/drm/msm/msm_drv.h
+@@ -301,6 +301,7 @@ bool msm_dsi_is_cmd_mode(struct msm_dsi *msm_dsi);
+ bool msm_dsi_is_bonded_dsi(struct msm_dsi *msm_dsi);
+ bool msm_dsi_is_master_dsi(struct msm_dsi *msm_dsi);
+ bool msm_dsi_wide_bus_enabled(struct msm_dsi *msm_dsi);
++unsigned int msm_dsi_get_link_bpp(struct msm_dsi *msm_dsi);
+ struct drm_dsc_config *msm_dsi_get_dsc_config(struct msm_dsi *msm_dsi);
+ const char *msm_dsi_get_te_source(struct msm_dsi *msm_dsi);
+ #else
+@@ -335,6 +336,10 @@ static inline bool msm_dsi_wide_bus_enabled(struct msm_dsi *msm_dsi)
+ {
+ 	return false;
+ }
++static inline unsigned int msm_dsi_get_link_bpp(struct msm_dsi *msm_dsi)
++{
++	return 0;
++}
+ 
+ static inline struct drm_dsc_config *msm_dsi_get_dsc_config(struct msm_dsi *msm_dsi)
+ {

@@ -1,0 +1,594 @@
+From bb8d52ca3f14dad18ac74ea37090764b7073dd53 Mon Sep 17 00:00:00 2001
+From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
+Date: Sat, 19 Dec 2026 15:00:00 +0300
+Subject: [PATCH] media: qcom: camss: support SM8475 CSI pipelines
+
+Describe the SM8475 CAMSS resource layout and C-PHY pipelines while
+retaining the shared SM8450 implementation.
+
+Based on platform support by Tatsuki Tanaka.
+
+Co-developed-by: Halhadus <eneshakans45@proton.me>
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ .../platform/qcom/camss/camss-csid-680.c      |   1 +
+ .../qcom/camss/camss-csiphy-3ph-1-0.c         | 142 ++++++++++++
+ drivers/media/platform/qcom/camss/camss-vfe.c |  77 ++++++-
+ drivers/media/platform/qcom/camss/camss.c     | 210 ++++++++++++++++++
+ drivers/media/platform/qcom/camss/camss.h     |   1 +
+ 5 files changed, 421 insertions(+), 10 deletions(-)
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-680.c b/drivers/media/platform/qcom/camss/camss-csid-680.c
+index 345a67c..dfb9a1a 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-680.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-680.c
+@@ -200,6 +200,7 @@ static void __csid_configure_rx(struct csid_device *csid,
+ 	} else {
+ 		val |= (phy->csiphy_id + CSI2_RX_CFG0_PHY_SEL_BASE_IDX)
+ 			<< CSI2_RX_CFG0_PHY_NUM_SEL;
++		val |= phy->phy_sel << CSI2_RX_CFG0_PHY_TYPE_SEL;
+ 	}
+ 
+ 	writel(val, csid->base + CSID_CSI2_RX_CFG0);
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+index 1e0b483..ba9c76c 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1163,6 +1163,137 @@ csiphy_lane_regs lane_regs_x1e80100[] = {
+ 	{0x0C64, 0x7F, 0x00, CSIPHY_SKEW_CAL},
+ };
+ 
++/*
++ * 4nm 3PH v2.1.3 C-PHY mode, 3 trios. Trio settings from the downstream
++ * cam_csiphy_2_1_3_hwreg.h; data rate block and settle count as the stock
++ * driver programs them for ~3.8 Gsps (OV64B40 on SM8475).
++ *
++ * The common control writes at the start and the end reproduce the
++ * downstream sequence (3-phase reset exit), which the generic C-PHY
++ * preamble alone does not.
++ */
++static const struct
++csiphy_lane_regs lane_regs_sm8475_3ph[] = {
++	{0x1000, 0x01, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x1084, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x101C, 0x7A, 0x00, CSIPHY_DEFAULT_PARAMS},
++
++	{0x0270, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0274, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0278, 0x3E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0288, 0x20, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x028C, 0xF8, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x026C, 0x07, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0290, 0x02, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0214, 0x09, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0670, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0674, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0678, 0x3E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0688, 0x20, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x068C, 0xF8, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x066C, 0x07, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0690, 0x02, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0614, 0x09, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A70, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A74, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A78, 0x3E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A88, 0x20, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A8C, 0xF8, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A6C, 0x07, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A90, 0x02, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A14, 0x09, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x108C, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++
++	{0x0268, 0xF1, 0x64, CSIPHY_DEFAULT_PARAMS},
++	{0x0294, 0x09, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x02F4, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x02F8, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x02FC, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x02F0, 0x00, 0x02, CSIPHY_DEFAULT_PARAMS},
++	{0x02F0, 0xEF, 0x64, CSIPHY_DEFAULT_PARAMS},
++	{0x0204, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x020C, 0x1E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0208, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0210, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x02E4, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x02E8, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x02EC, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0218, 0x3E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x021C, 0x41, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0220, 0x41, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0224, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0228, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x022C, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0264, 0x01, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0284, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0244, 0xB2, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0310, 0x35, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x02BC, 0xD0, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0254, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0240, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0260, 0xA8, 0x00, CSIPHY_DEFAULT_PARAMS},
++
++	{0x0668, 0xF1, 0x64, CSIPHY_DEFAULT_PARAMS},
++	{0x0694, 0x09, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x06F4, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x06F8, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x06FC, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x06F0, 0x00, 0x02, CSIPHY_DEFAULT_PARAMS},
++	{0x06F0, 0xEF, 0x64, CSIPHY_DEFAULT_PARAMS},
++	{0x0604, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x060C, 0x1E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0608, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0610, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x06E4, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x06E8, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x06EC, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0618, 0x3E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x061C, 0x41, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0620, 0x41, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0624, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0628, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x062C, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0664, 0x01, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0684, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0644, 0xB2, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0710, 0x35, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x06BC, 0xD0, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0654, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0640, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0660, 0xA8, 0x00, CSIPHY_DEFAULT_PARAMS},
++
++	{0x0A68, 0xF1, 0x64, CSIPHY_DEFAULT_PARAMS},
++	{0x0A94, 0x09, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0AF4, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0AF8, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0AFC, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0AF0, 0x00, 0x02, CSIPHY_DEFAULT_PARAMS},
++	{0x0AF0, 0xEF, 0x64, CSIPHY_DEFAULT_PARAMS},
++	{0x0A04, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A0C, 0x1E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A08, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A10, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0AE4, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0AE8, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0AEC, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A18, 0x3E, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A1C, 0x41, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A20, 0x41, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A24, 0x7F, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A28, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A2C, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A64, 0x01, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A84, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A44, 0xB2, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0B10, 0x35, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0ABC, 0xD0, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A54, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A40, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
++	{0x0A60, 0xA8, 0x64, CSIPHY_DEFAULT_PARAMS},
++
++	{0x1000, 0x0E, 0x00, CSIPHY_DEFAULT_PARAMS},
++};
++
+ static void csiphy_hw_version_read(struct csiphy_device *csiphy,
+ 				   struct device *dev)
+ {
+@@ -1423,6 +1554,7 @@ static bool csiphy_is_gen2(u32 version)
+ 	case CAMSS_8280XP:
+ 	case CAMSS_8300:
+ 	case CAMSS_845:
++	case CAMSS_8475:
+ 	case CAMSS_8550:
+ 	case CAMSS_8650:
+ 	case CAMSS_8775P:
+@@ -1493,6 +1625,15 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 			regs->lane_array_size = 0;
+ 		}
+ 		break;
++	case CAMSS_8475:
++		if (c->phy_cfg == V4L2_MBUS_CSI2_DPHY) {
++			regs->lane_regs = &lane_regs_x1e80100[0];
++			regs->lane_array_size = ARRAY_SIZE(lane_regs_x1e80100);
++		} else if (c->phy_cfg == V4L2_MBUS_CSI2_CPHY) {
++			regs->lane_regs = &lane_regs_sm8475_3ph[0];
++			regs->lane_array_size = ARRAY_SIZE(lane_regs_sm8475_3ph);
++		}
++		break;
+ 	case CAMSS_X1E80100:
+ 		if (c->phy_cfg == V4L2_MBUS_CSI2_DPHY) {
+ 			regs->lane_regs = &lane_regs_x1e80100[0];
+@@ -1599,6 +1740,7 @@ static int csiphy_init(struct csiphy_device *csiphy)
+ 	regs->common_status_offset = 0xb0;
+ 
+ 	switch (csiphy->camss->res->version) {
++	case CAMSS_8475:
+ 	case CAMSS_X1E80100:
+ 	case CAMSS_8550:
+ 	case CAMSS_8650:
+diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
+index 55c0a0e..6be8e50 100644
+--- a/drivers/media/platform/qcom/camss/camss-vfe.c
++++ b/drivers/media/platform/qcom/camss/camss-vfe.c
+@@ -350,6 +350,7 @@ static u32 vfe_src_pad_code(struct vfe_line *line, u32 sink_code,
+ 	case CAMSS_8280XP:
+ 	case CAMSS_8300:
+ 	case CAMSS_845:
++	case CAMSS_8475:
+ 	case CAMSS_8550:
+ 	case CAMSS_8650:
+ 	case CAMSS_8775P:
+@@ -874,7 +875,7 @@ void vfe_isr_reset_ack(struct vfe_device *vfe)
+  */
+ void vfe_pm_domain_off(struct vfe_device *vfe)
+ {
+-	if (!vfe->genpd)
++	if (!vfe->genpd || !vfe->genpd_link)
+ 		return;
+ 
+ 	device_link_del(vfe->genpd_link);
+@@ -1072,6 +1073,48 @@ static int vfe_check_clock_rates(struct vfe_device *vfe)
+ 	return 0;
+ }
+ 
++/*
++ * Bus/CPAS clocks that stock Android enables before the IFE GDSC (CAMNOC,
++ * CPAS and AHB). Turning the IFE GDSC on without them hangs the SoC.
++ */
++static bool vfe_clock_is_bus(const char *name)
++{
++	static const char * const bus[] = {
++		"gcc_axi_hf", "gcc_axi_sf", "cpas_ahb", "core_ahb",
++		"cpas_fast_ahb", "camnoc_axi", "camnoc_rt_axi", "camnoc_nrt_axi",
++		"qdss_debug_xo",
++	};
++	int i;
++
++	for (i = 0; i < ARRAY_SIZE(bus); i++)
++		if (!strcmp(name, bus[i]))
++			return true;
++	return false;
++}
++
++/* Enable (bus=true) the bus clocks or (bus=false) all the others */
++static int vfe_enable_clocks_sel(struct vfe_device *vfe, bool bus)
++{
++	int i, ret;
++
++	for (i = 0; i < vfe->nclocks; i++) {
++		if (vfe_clock_is_bus(vfe->clock[i].name) != bus)
++			continue;
++		ret = clk_prepare_enable(vfe->clock[i].clk);
++		if (ret) {
++			dev_err(vfe->camss->dev, "clock %s enable failed: %d\n",
++				vfe->clock[i].name, ret);
++			goto err;
++		}
++	}
++	return 0;
++err:
++	while (--i >= 0)
++		if (vfe_clock_is_bus(vfe->clock[i].name) == bus)
++			clk_disable_unprepare(vfe->clock[i].clk);
++	return ret;
++}
++
+ /*
+  * vfe_get - Power up and reset VFE module
+  * @vfe: VFE Device
+@@ -1080,28 +1123,32 @@ static int vfe_check_clock_rates(struct vfe_device *vfe)
+  */
+ int vfe_get(struct vfe_device *vfe)
+ {
+-	int ret;
++	int i, ret;
+ 
+ 	mutex_lock(&vfe->power_lock);
+ 
+ 	if (vfe->power_count == 0) {
+-		ret = vfe->res->hw_ops->pm_domain_on(vfe);
+-		if (ret < 0)
+-			goto error_pm_domain;
+-
++		/* Same order as stock: TITAN_TOP, bus clocks, IFE GDSC, IFE clocks */
+ 		ret = pm_runtime_resume_and_get(vfe->camss->dev);
+ 		if (ret < 0)
+-			goto error_domain_off;
++			goto error_pm_domain;
+ 
+ 		ret = vfe_set_clock_rates(vfe);
+ 		if (ret < 0)
+ 			goto error_pm_runtime_get;
+ 
+-		ret = camss_enable_clocks(vfe->nclocks, vfe->clock,
+-					  vfe->camss->dev);
++		ret = vfe_enable_clocks_sel(vfe, true);
+ 		if (ret < 0)
+ 			goto error_pm_runtime_get;
+ 
++		ret = vfe->res->hw_ops->pm_domain_on(vfe);
++		if (ret < 0)
++			goto error_bus_clocks;
++
++		ret = vfe_enable_clocks_sel(vfe, false);
++		if (ret < 0)
++			goto error_domain_off;
++
+ 		ret = vfe_reset(vfe);
+ 		if (ret < 0)
+ 			goto error_reset;
+@@ -1124,11 +1171,20 @@ int vfe_get(struct vfe_device *vfe)
+ 
+ error_reset:
+ 	camss_disable_clocks(vfe->nclocks, vfe->clock);
++	goto error_domain_off_nc;
+ 
++error_domain_off:
++	vfe->res->hw_ops->pm_domain_off(vfe);
++error_bus_clocks:
++	for (i = vfe->nclocks - 1; i >= 0; i--)
++		if (vfe_clock_is_bus(vfe->clock[i].name))
++			clk_disable_unprepare(vfe->clock[i].clk);
+ error_pm_runtime_get:
+ 	pm_runtime_put_sync(vfe->camss->dev);
+-error_domain_off:
++	goto error_pm_domain;
++error_domain_off_nc:
+ 	vfe->res->hw_ops->pm_domain_off(vfe);
++	pm_runtime_put_sync(vfe->camss->dev);
+ 
+ error_pm_domain:
+ 	mutex_unlock(&vfe->power_lock);
+@@ -2006,6 +2062,7 @@ static int vfe_bpl_align_rdi(struct vfe_device *vfe)
+ 	case CAMSS_8280XP:
+ 	case CAMSS_8300:
+ 	case CAMSS_845:
++	case CAMSS_8475:
+ 	case CAMSS_8550:
+ 	case CAMSS_8650:
+ 	case CAMSS_8775P:
+diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
+index b987040..4065da3 100644
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -4549,6 +4549,200 @@ static const struct resources_wrapper csid_wrapper_res_x1e80100 = {
+ 	.reg = "csid_wrapper",
+ };
+ 
++static const struct camss_subdev_resources csiphy_res_sm8475[] = {
++	/* CSIPHY0 */
++	{
++		.regulators = {
++			{ .supply = "vdda-phy", .init_load_uA = 32200 },
++			{ .supply = "vdda-pll", .init_load_uA = 18000 }
++		},
++		.clock = { "csiphy0", "csiphy0_timer" },
++		.clock_rate = { { 300000000, 400000000, 480000000 },
++				{ 266666667, 400000000 } },
++		.reg = { "csiphy0" },
++		.interrupt = { "csiphy0" },
++		.csiphy = {
++			.id = 0,
++			.hw_ops = &csiphy_ops_3ph_1_0,
++			.formats = &csiphy_formats_sdm845
++		},
++	},
++	/* CSIPHY1 */
++	{
++		.regulators = {
++			{ .supply = "vdda-phy", .init_load_uA = 32200 },
++			{ .supply = "vdda-pll", .init_load_uA = 18000 }
++		},
++		.clock = { "csiphy1", "csiphy1_timer" },
++		.clock_rate = { { 300000000, 400000000, 480000000 },
++				{ 266666667, 400000000 } },
++		.reg = { "csiphy1" },
++		.interrupt = { "csiphy1" },
++		.csiphy = {
++			.id = 1,
++			.hw_ops = &csiphy_ops_3ph_1_0,
++			.formats = &csiphy_formats_sdm845
++		},
++	},
++	/* CSIPHY2 */
++	{
++		.regulators = {
++			{ .supply = "vdda-phy", .init_load_uA = 32200 },
++			{ .supply = "vdda-pll", .init_load_uA = 18000 }
++		},
++		.clock = { "csiphy2", "csiphy2_timer" },
++		.clock_rate = { { 300000000, 400000000, 480000000 },
++				{ 266666667, 400000000 } },
++		.reg = { "csiphy2" },
++		.interrupt = { "csiphy2" },
++		.csiphy = {
++			.id = 2,
++			.hw_ops = &csiphy_ops_3ph_1_0,
++			.formats = &csiphy_formats_sdm845
++		},
++	},
++	/* CSIPHY3 */
++	{
++		.regulators = {
++			{ .supply = "vdda-phy", .init_load_uA = 32200 },
++			{ .supply = "vdda-pll", .init_load_uA = 18000 }
++		},
++		.clock = { "csiphy3", "csiphy3_timer" },
++		.clock_rate = { { 300000000, 400000000, 480000000 },
++				{ 266666667, 400000000 } },
++		.reg = { "csiphy3" },
++		.interrupt = { "csiphy3" },
++		.csiphy = {
++			.id = 3,
++			.hw_ops = &csiphy_ops_3ph_1_0,
++			.formats = &csiphy_formats_sdm845
++		},
++	},
++};
++
++static const struct camss_subdev_resources vfe_res_sm8475[] = {
++	/* IFE0 */
++	{
++		.regulators = {},
++		.clock = {"camnoc_rt_axi", "camnoc_nrt_axi", "cpas_ahb",
++			  "cpas_fast_ahb", "cpas_vfe0", "vfe0_fast_ahb",
++			  "vfe0", "gcc_axi_hf", "gcc_axi_sf", "core_ahb", "qdss_debug_xo" },
++		.clock_rate = { { 400000000 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 345600000, 432000000, 594000000, 675000000,
++				  727000000 }, { 0 }, { 0 }, { 0 }, { 0 }, },
++		.reg = { "vfe0" },
++		.interrupt = { "vfe0" },
++		.vfe = {
++			.line_num = 4,
++			.pd_name = "ife0",
++			.hw_ops = &vfe_ops_680,
++			.formats_rdi = &vfe_formats_rdi_845,
++			.formats_pix = &vfe_formats_pix_845
++		},
++	},
++	/* IFE1 */
++	{
++		.regulators = {},
++		.clock = { "camnoc_rt_axi", "camnoc_nrt_axi", "cpas_ahb",
++			   "cpas_fast_ahb", "cpas_vfe1", "vfe1_fast_ahb",
++			   "vfe1", "gcc_axi_hf", "gcc_axi_sf", "core_ahb", "qdss_debug_xo" },
++		.clock_rate = { { 400000000 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 345600000, 432000000, 594000000, 675000000,
++				  727000000 }, { 0 }, { 0 }, { 0 }, { 0 }, },
++		.reg = { "vfe1" },
++		.interrupt = { "vfe1" },
++		.vfe = {
++			.line_num = 4,
++			.pd_name = "ife1",
++			.hw_ops = &vfe_ops_680,
++			.formats_rdi = &vfe_formats_rdi_845,
++			.formats_pix = &vfe_formats_pix_845
++		},
++	},
++	/* IFE2 */
++	{
++		.regulators = {},
++		.clock = { "camnoc_rt_axi", "camnoc_nrt_axi", "cpas_ahb",
++			   "cpas_fast_ahb", "cpas_vfe2", "vfe2_fast_ahb",
++			   "vfe2", "gcc_axi_hf", "gcc_axi_sf", "core_ahb", "qdss_debug_xo" },
++		.clock_rate = { { 400000000 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 345600000, 432000000, 594000000, 675000000,
++				  727000000 }, { 0 }, { 0 }, { 0 }, { 0 }, },
++		.reg = { "vfe2" },
++		.interrupt = { "vfe2" },
++		.vfe = {
++			.line_num = 4,
++			.pd_name = "ife2",
++			.hw_ops = &vfe_ops_680,
++			.formats_rdi = &vfe_formats_rdi_845,
++			.formats_pix = &vfe_formats_pix_845
++		},
++	},
++	/* IFE_LITE_0 */
++	{
++		.regulators = {},
++		.clock = { "camnoc_rt_axi", "camnoc_nrt_axi", "cpas_ahb",
++			   "vfe_lite_ahb", "cpas_vfe_lite", "vfe_lite",
++			   "vfe_lite_csid", "gcc_axi_hf", "gcc_axi_sf", "core_ahb",
++			   "qdss_debug_xo" },
++		.clock_rate = { { 400000000 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 266666667, 400000000, 480000000 },
++				{ 266666667, 400000000, 480000000 }, { 0 }, { 0 }, { 0 }, { 0 }, },
++		.reg = { "vfe_lite0" },
++		.interrupt = { "vfe_lite0" },
++		.vfe = {
++			.is_lite = true,
++			.line_num = 4,
++			.hw_ops = &vfe_ops_680,
++			.formats_rdi = &vfe_formats_rdi_845,
++			.formats_pix = &vfe_formats_pix_845
++		},
++	},
++	/* IFE_LITE_1 */
++	{
++		.regulators = {},
++		.clock = { "camnoc_rt_axi", "camnoc_nrt_axi", "cpas_ahb",
++			   "vfe_lite_ahb", "cpas_vfe_lite", "vfe_lite",
++			   "vfe_lite_csid", "gcc_axi_hf", "gcc_axi_sf", "core_ahb",
++			   "qdss_debug_xo" },
++		.clock_rate = { { 400000000 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 0 },
++				{ 266666667, 400000000, 480000000 },
++				{ 266666667, 400000000, 480000000 }, { 0 }, { 0 }, { 0 }, { 0 }, },
++		.reg = { "vfe_lite1" },
++		.interrupt = { "vfe_lite1" },
++		.vfe = {
++			.is_lite = true,
++			.line_num = 4,
++			.hw_ops = &vfe_ops_680,
++			.formats_rdi = &vfe_formats_rdi_845,
++			.formats_pix = &vfe_formats_pix_845
++		},
++	},
++};
++
+ /*
+  * camss_add_clock_margin - Add margin to clock frequency rate
+  * @rate: Clock frequency rate
+@@ -5743,6 +5937,21 @@ static const struct camss_resources sm8650_resources = {
+ 	.vfe_num = ARRAY_SIZE(vfe_res_sm8650),
+ };
+ 
++static const struct camss_resources sm8475_resources = {
++	.version = CAMSS_8475,
++	.pd_name = "top",
++	.csiphy_res = csiphy_res_sm8475,
++	.csid_res = csid_res_x1e80100,
++	.vfe_res = vfe_res_sm8475,
++	.csid_wrapper_res = &csid_wrapper_res_x1e80100,
++	.icc_res = icc_res_sm8550,
++	.icc_path_num = ARRAY_SIZE(icc_res_sm8550),
++	.csiphy_num = ARRAY_SIZE(csiphy_res_sm8475),
++	.csid_num = ARRAY_SIZE(csid_res_x1e80100),
++	.vfe_num = ARRAY_SIZE(vfe_res_sm8475),
++};
++
++
+ static const struct camss_resources x1e80100_resources = {
+ 	.version = CAMSS_X1E80100,
+ 	.pd_name = "top",
+@@ -5775,6 +5984,7 @@ static const struct of_device_id camss_dt_match[] = {
+ 	{ .compatible = "qcom,sm6150-camss", .data = &sm6150_resources },
+ 	{ .compatible = "qcom,sm6350-camss", .data = &sm6350_resources },
+ 	{ .compatible = "qcom,sm8250-camss", .data = &sm8250_resources },
++	{ .compatible = "qcom,sm8475-camss", .data = &sm8475_resources },
+ 	{ .compatible = "qcom,sm8550-camss", .data = &sm8550_resources },
+ 	{ .compatible = "qcom,sm8650-camss", .data = &sm8650_resources },
+ 	{ .compatible = "qcom,x1e80100-camss", .data = &x1e80100_resources },
+diff --git a/drivers/media/platform/qcom/camss/camss.h b/drivers/media/platform/qcom/camss/camss.h
+index 12b14ba..5ac16d2 100644
+--- a/drivers/media/platform/qcom/camss/camss.h
++++ b/drivers/media/platform/qcom/camss/camss.h
+@@ -97,6 +97,7 @@ enum camss_version {
+ 	CAMSS_8650,
+ 	CAMSS_8775P,
+ 	CAMSS_X1E80100,
++	CAMSS_8475,
+ };
+ 
+ enum icc_count {

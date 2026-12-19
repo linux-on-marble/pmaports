@@ -1,0 +1,24 @@
+From 6670e6c211bd4e1150fedf85540e63afab30293d Mon Sep 17 00:00:00 2001
+From: Simayon <simayonthampi@gmail.com>
+Date: Tue, 17 Nov 2026 07:35:54 +0530
+Subject: [PATCH] dt-bindings: phy: qcom,dsi-phy-7nm: Document the SM8475 4nm
+ DSI PHY
+
+SM8475's DSI PHY is revision 4.3.2, a 4 nm PHY with the 7 nm register
+layout.
+---
+ Documentation/devicetree/bindings/phy/qcom,dsi-phy-7nm.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/phy/qcom,dsi-phy-7nm.yaml b/Documentation/devicetree/bindings/phy/qcom,dsi-phy-7nm.yaml
+index f397ba3fa84acf..05173920af103f 100644
+--- a/Documentation/devicetree/bindings/phy/qcom,dsi-phy-7nm.yaml
++++ b/Documentation/devicetree/bindings/phy/qcom,dsi-phy-7nm.yaml
+@@ -27,6 +27,7 @@ properties:
+               - qcom,sm6375-dsi-phy-7nm
+               - qcom,sm8350-dsi-phy-5nm
+               - qcom,sm8450-dsi-phy-5nm
++              - qcom,sm8475-dsi-phy-4nm
+               - qcom,sm8550-dsi-phy-4nm
+               - qcom,sm8650-dsi-phy-4nm
+               - qcom,sm8750-dsi-phy-3nm

@@ -1,0 +1,47 @@
+From: Halhadus <eneshakans45@proton.me>
+Date: Mon, 21 Dec 2026 13:08:47 +0300
+Subject: [PATCH] ASoC: codecs: wcd-mbhc-v2: hold runtime PM during plug detection
+
+mbhc_plug_detect_fn() accesses MBHC registers and runs plug-type
+detection from mechanical and USB-C jack events without holding a
+runtime PM reference on the codec. When the codec and its backing
+SoundWire device are suspended, the regmap stays cache-only and
+volatile reads return -EBUSY.
+
+Take a runtime PM reference around mbhc_plug_detect_fn(), matching
+the other MBHC work paths, and release it with autosuspend on exit.
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ sound/soc/codecs/wcd-mbhc-v2.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/sound/soc/codecs/wcd-mbhc-v2.c b/sound/soc/codecs/wcd-mbhc-v2.c
+--- a/sound/soc/codecs/wcd-mbhc-v2.c
++++ b/sound/soc/codecs/wcd-mbhc-v2.c
+@@ -516,6 +516,17 @@ static void mbhc_plug_detect_fn(struct work_struct *work)
+ 	struct snd_soc_component *component = mbhc->component;
+ 	enum snd_jack_types jack_type;
+ 	bool detection_type;
++	int ret;
++
++	/* Keep the codec and SoundWire regmap active for register access */
++	ret = pm_runtime_get_sync(component->dev);
++	if (ret < 0 && ret != -EACCES) {
++		dev_err_ratelimited(component->dev,
++				    "pm_runtime_get_sync failed in %s, ret %d\n",
++				    __func__, ret);
++		pm_runtime_put_noidle(component->dev);
++		return;
++	}
+ 
+ 	mutex_lock(&mbhc->lock);
+ 
+@@ -579,6 +590,7 @@ static void mbhc_plug_detect_fn(struct work_struct *work)
+ exit:
+ 	mbhc->in_swch_irq_handler = false;
+ 	mutex_unlock(&mbhc->lock);
++	pm_runtime_put_autosuspend(component->dev);
+ }
+ 
+ static irqreturn_t wcd_mbhc_mech_plug_detect_irq(int irq, void *data)

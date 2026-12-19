@@ -1,0 +1,27 @@
+From 3f57b82fa143f12cb047c3ec808ab4185b148547 Mon Sep 17 00:00:00 2001
+From: Halhadus <eneshakans45@proton.me>
+Date: Sun, 20 Dec 2026 16:50:13 +0300
+Subject: [PATCH] pinctrl: qcom: Reuse SM8450 data for SM8475
+
+The GPIO groups, interrupt routing, PDC wake mappings and storage pin
+registers are shared by SM8450 and SM8475. The unused PLL debug mux
+difference does not require a duplicate driver. Match SM8475 with the
+existing SM8450 driver.
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ drivers/pinctrl/qcom/pinctrl-sm8450.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/pinctrl/qcom/pinctrl-sm8450.c b/drivers/pinctrl/qcom/pinctrl-sm8450.c
+index 8ca5b6e..6cd9310 100644
+--- a/drivers/pinctrl/qcom/pinctrl-sm8450.c
++++ b/drivers/pinctrl/qcom/pinctrl-sm8450.c
+@@ -1665,6 +1665,7 @@ static int sm8450_tlmm_probe(struct platform_device *pdev)
+ 
+ static const struct of_device_id sm8450_tlmm_of_match[] = {
+ 	{ .compatible = "qcom,sm8450-tlmm", },
++	{ .compatible = "qcom,sm8475-tlmm", },
+ 	{ },
+ };
+ MODULE_DEVICE_TABLE(of, sm8450_tlmm_of_match);

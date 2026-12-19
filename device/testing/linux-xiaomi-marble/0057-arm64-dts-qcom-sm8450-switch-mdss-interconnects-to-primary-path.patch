@@ -1,0 +1,52 @@
+From 76919e51fb57ff5f7854d786b8d6a5c618532b94 Mon Sep 17 00:00:00 2001
+From: GhfunNiHe <131235947+GhfunNiHe@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 20:37:55 +0800
+Subject: [PATCH] arm64: dts: qcom: sm8450: switch MDSS interconnects to
+ primary path
+
+mmss_noc, gem_noc and mc_virt all vote through the single apps_bcm_voter
+because no separate display RSC voter is wired in the mainline device
+tree. Routing MDSS through MASTER_MDP_DISP -> SLAVE_EBI1_DISP exercises
+duplicate *_disp BCM instances at the same Command-DB RPMh addresses, so
+icc_sync_state() or non-display clients overwrite MM1=0 and starve 120 Hz
+DSC scanout.
+
+Point mdp0-mem at MASTER_MDP -> SLAVE_EBI1 with QCOM_ICC_TAG_ALWAYS and
+drop the redundant mdp1-mem duplicate (qnm_mdp already models 2 channels),
+matching sm8550.
+
+Signed-off-by: GhfunNiHe <131235947+GhfunNiHe@users.noreply.github.com>
+---
+ arch/arm64/boot/dts/qcom/sm8450.dtsi | 16 ++++++++++++----
+ 1 file changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8450.dtsi b/arch/arm64/boot/dts/qcom/sm8450.dtsi
+index 269d8c32b40c0e..4913fd062ac9bd 100644
+--- a/arch/arm64/boot/dts/qcom/sm8450.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8450.dtsi
+@@ -3780,13 +3780,21 @@
+ 			reg = <0 0x0ae00000 0 0x1000>;
+ 			reg-names = "mdss";
+ 
+-			/* same path used twice */
+-			interconnects = <&mmss_noc MASTER_MDP_DISP 0 &mc_virt SLAVE_EBI1_DISP 0>,
+-					<&mmss_noc MASTER_MDP_DISP 0 &mc_virt SLAVE_EBI1_DISP 0>,
++			/*
++			 * mmss_noc, gem_noc and mc_virt all vote through the
++			 * single apps_bcm_voter (no separate disp RSC voter is
++			 * wired in DT). Using MASTER_MDP_DISP/SLAVE_EBI1_DISP
++			 * registers duplicate MM0/MM1/SH0/MC0 BCM instances at
++			 * the same RPMh addresses, so icc_sync_state or
++			 * non-display clients overwrite MM1=0 and starve 120 Hz
++			 * DSC scanout. Route through MASTER_MDP -> SLAVE_EBI1
++			 * (qnm_mdp already models 2 channels), as sm8550 does.
++			 */
++			interconnects = <&mmss_noc MASTER_MDP QCOM_ICC_TAG_ALWAYS
++					 &mc_virt SLAVE_EBI1 QCOM_ICC_TAG_ALWAYS>,
+ 					<&gem_noc MASTER_APPSS_PROC QCOM_ICC_TAG_ACTIVE_ONLY
+ 					 &config_noc SLAVE_DISPLAY_CFG QCOM_ICC_TAG_ACTIVE_ONLY>;
+ 			interconnect-names = "mdp0-mem",
+-					     "mdp1-mem",
+ 					     "cpu-cfg";
+ 
+ 			resets = <&dispcc DISP_CC_MDSS_CORE_BCR>;

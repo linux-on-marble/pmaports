@@ -1,0 +1,63 @@
+From: Demeter Barna <me@fromdisposition.org>
+Date: Sat, 19 Dec 2026 18:17:21 +0000
+Subject: [PATCH] ASoC: codecs: lpass-tx-macro: Enable SWR mic clocks on
+ decimator power up
+Message-Id: <20261219-lpass-tx-swr-mic-clk-v1-1-ecbab5e9a783@fromdisposition.org>
+
+TX_TOP_CSR_SWR_AMIC0/1_CTL are written once, in component probe. The
+macro and dcodec clocks are released in runtime suspend, which resets
+both registers. They are volatile, so regcache_sync() does not restore
+them, and capture from a SoundWire microphone is all zeros after the
+first runtime suspend of the macro.
+
+Write them when a decimator with a SoundWire input powers up, as is
+already done for SWR_DMICn_CTL.
+Fixes: b9b23e72abef ("ASoC: codecs: lpass-tx-macro: switch to PM clock framework for runtime PM")
+Cc: stable@vger.kernel.org
+Signed-off-by: Demeter Barna <me@fromdisposition.org>
+---
+Tested on the Razer Edge 5G (SM8350, WCD9380), headset path, read
+during capture after the macro had runtime suspended:
+- without this patch: AMIC0/1_CTL read 0xe, capture is all zeros;
+- with it: both read 0, speech is recorded;
+- without it, but with macro, lpr and dcodec held from probe to remove
+  (as before b9b23e72abef): both stay 0 across runtime suspend
+  (3 of 3) and capture has data.
+---
+ sound/soc/codecs/lpass-tx-macro.c | 9 ++++-----
+ 1 file changed, 4 insertions(+), 5 deletions(-)
+diff --git a/sound/soc/codecs/lpass-tx-macro.c b/sound/soc/codecs/lpass-tx-macro.c
+index 313b783de..9b41754fd 100644
+--- a/sound/soc/codecs/lpass-tx-macro.c
++++ b/sound/soc/codecs/lpass-tx-macro.c
+@@ -1067,6 +1067,10 @@ static int tx_macro_enable_dec(struct snd_soc_dapm_widget *w,
+ 							CDC_TX_SWR_DMIC_CLK_SEL_MASK,
+ 							CDC_TX_SWR_MIC_CLK_DEFAULT);
+ 			}
++			snd_soc_component_write(component, CDC_TX_TOP_CSR_SWR_AMIC0_CTL,
++						CDC_TX_SWR_MIC_CLK_DEFAULT);
++			snd_soc_component_write(component, CDC_TX_TOP_CSR_SWR_AMIC1_CTL,
++						CDC_TX_SWR_MIC_CLK_DEFAULT);
+ 		}
+ 		snd_soc_component_write_field(component, dec_cfg_reg,
+ 					      CDC_TXn_ADC_MODE_MASK,
+@@ -2689,11 +2693,6 @@ static int tx_macro_component_probe(struct snd_soc_component *comp)
+
+ 	snd_soc_component_update_bits(comp, CDC_TX0_TX_PATH_SEC7, 0x3F,
+ 				      0x0A);
+-	/* Enable swr mic0 and mic1 clock */
+-	snd_soc_component_write(comp, CDC_TX_TOP_CSR_SWR_AMIC0_CTL,
+-				CDC_TX_SWR_MIC_CLK_DEFAULT);
+-	snd_soc_component_write(comp, CDC_TX_TOP_CSR_SWR_AMIC1_CTL,
+-				CDC_TX_SWR_MIC_CLK_DEFAULT);
+
+ 	return 0;
+ }
+---
+base-commit: 1c7085b7b1c1af7a491a7c8275f02acb853e4045
+change-id: 20261219-lpass-tx-swr-mic-clk-c451ad5483c1
+
+Best regards,
+--
+Demeter Barna <me@fromdisposition.org>
+

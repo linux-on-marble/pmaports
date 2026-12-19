@@ -1,0 +1,238 @@
+maintainer="Halhadus <eneshakans45@proton.me>"
+_flavor="xiaomi-marble"
+pkgname=linux-$_flavor
+pkgver=7.3.9
+pkgrel=7
+pkgdesc="Stable kernel for Xiaomi POCO F5 / Redmi Note 12 Turbo"
+arch="aarch64"
+_carch="arm64"
+url="https://kernel.org"
+license="GPL-2.0-only"
+options="!check !strip !tracedeps pmb:cross-native pmb:kconfigcheck-community pmb:kconfigcheck-lockdown pmb:kconfigcheck-selinux pmb:kconfigcheck-virt"
+makedepends="bc bison clang diffutils elfutils-dev findutils flex linux-headers lld llvm openssl-dev pahole perl postmarketos-installkernel python3 rust rust-bindgen rust-src rustfmt sed zstd"
+source="
+	linux-$pkgver.tar.xz::https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
+	config-$_flavor.aarch64
+	0001-dt-bindings-sound-aw88395-describe-aw88263s.patch
+	0002-dt-bindings-mfd-qcom-pm8008-allow-regulator-only-use.patch
+	0003-dt-bindings-display-msm-sm8450-allow-primary-memory-path.patch
+	0004-dt-bindings-phy-qcom-snps-eusb2-describe-sm8475.patch
+	0005-fromlist-dt-bindings-pinctrl-qcom-sm8450-tlmm-add-compatible-for-sm8475.patch
+	0006-pinctrl-qcom-reuse-sm8450-data-for-sm8475.patch
+	0007-cpufreq-add-sm8475-to-cpufreq-dt-platdev-blocklist.patch
+	0008-ufs-host-ufs-qcom-add-850mhz-clk-freq-support-for-unipro-core.patch
+	0008a-scsi-ufs-qcom-manage-only-lane-clocks.patch
+	0009-arm64-dts-qcom-sm8450-add-clock-names-to-mdss.patch
+	0009a-arm64-dts-qcom-align-the-mdss-clock-names.patch
+	0010-arm64-dts-qcom-sm8450-add-low-svs-l2-rpmhpd-opp-level.patch
+	0011-arm64-dts-qcom-add-sm8475-device-tree.patch
+	0012-soc-qcom-pd-mapper-add-sm8475-compatible.patch
+	0013-input-misc-add-qualcomm-spmi-pmic-haptics-driver.patch
+	0014-media-iris-declare-optional-context-bank-devices.patch
+	0015-media-iris-route-buffers-to-the-matching-context-bank-device.patch
+	0016-media-qcom-camss-add-shared-c-phy-plumbing-for-sm8475.patch
+	0017-asoc-qcom-drive-the-aw88263s-speakers-over-tdm.patch
+	0018-dt-bindings-display-panel-add-xiaomi-poco-f5-marble-m16t-panel.patch
+	0019-dt-bindings-media-i2c-add-omnivision-ov64b40-image-sensor.patch
+	0020-dt-bindings-media-qcom-add-sm8475-camss.patch
+	0020a-net-ipa-add-family-platform-data.patch
+	0021-dt-bindings-net-qcom-ipa-add-sm8450-compatible.patch
+	0022-mfd-qcom-pm8008-make-interrupt-optional-for-camera-ldo-supply.patch
+	0023-clk-qcom-camcc-sm8450-add-retain-ff-enable-to-gdscs-and-use-shared-rcg-ops.patch
+	0024-dt-bindings-interconnect-qcom-osm-l3-add-sm8450-compatible.patch
+	0025-iommu-arm-smmu-qcom-support-secure-non-pixel-context-bank-allocation.patch
+	0026-dt-bindings-arm-qcom-describe-xiaomi-marble.patch
+	0027-dt-bindings-input-qcom-spmi-haptics-describe-pm8350b.patch
+	0028-dt-bindings-soc-qcom-pmic-glink-describe-sm8475.patch
+	0029-dt-bindings-sound-qcom-describe-board-tdm-rate-and-output-switch.patch
+	0030-drm-panel-add-the-xiaomi-m16t-panel.patch
+	0031-drm-msm-size-video-mode-dsc-links-from-the-dsi-format.patch
+	0032-media-i2c-add-the-ov64b40-sensor.patch
+	0033-media-qcom-camss-support-sm8475-csi-pipelines.patch
+	0034-dt-bindings-media-describe-sm8450-vpu2.patch
+	0035-media-iris-add-platform-data-for-sm8450.patch
+	0036-media-iris-support-the-sm8450-hfi-and-buffer-interfaces.patch
+	0037-net-ipa-add-initial-ipa-v5-1-support.patch
+	0038-net-ipa-set-ipa-v5-1-resource-src-values.patch
+	0039-net-ipa-ipa-data-v5-1-add-ipa-mem-stats-tethering-and.patch
+	0040-net-ipa-set-ipa-rsrc-group-dst-ul-for.patch
+	0041-net-ipa-set-correct-imem-address-in-ipa-v5-1.patch
+	0042-net-ipa-remove-unused-dst-groups-for-ipa-v5-1.patch
+	0043-net-ipa-v5-1-set-correct-average-bandwidth.patch
+	0044-net-ipa-add-dma-and-qdss-source-group.patch
+	0045-net-ipa-add-ipa-mem-modem-stats-drop-in-v5-1.patch
+	0045a-net-ipa-set-correct-drop-statistics-region.patch
+	0046-net-ipa-match-ipa-5-1-to-the-stable-driver-interfaces.patch
+	0047-power-supply-qcom-battmgr-handle-the-sm8475-property-layout.patch
+	0048-input-qcom-spmi-haptics-match-the-pm8350b-hap520.patch
+	0049-asoc-aw88261-support-aw88263s-and-its-interface-profile.patch
+	0050-asoc-qcom-expose-earpiece-routing-and-the-board-tdm-rate.patch
+	0051-arm64-dts-qcom-add-sm8475-platform-resources.patch
+	0052-arm64-dts-qcom-sm8475-describe-camss-resources.patch
+	0053-arm64-dts-qcom-add-xiaomi-poco-f5-and-redmi-note-12-turbo.patch
+	0056-arm64-dts-qcom-fix-sm8450-qup1-interconnect-routing.patch
+	0057-arm64-dts-qcom-sm8450-switch-mdss-interconnects-to-primary-path.patch
+	0058-interconnect-qcom-sm8450-drop-duplicate-disp-bcms-and-nodes.patch
+	0061-media-i2c-ov64b40-suspend-synchronously-in-stop-streaming.patch
+	0062-i2c-qcom-cci-return-initialization-status.patch
+	0063-i2c-qcom-cci-reset-the-controller-when-it-resumes.patch
+	0064-i2c-qcom-cci-retry-a-timed-out-first-message.patch
+	0065-media-qcom-camss-preserve-sm8475-csiphy-lane-mask.patch
+	0065a-media-qcom-camss-unwind-stream-failures.patch
+	0065b-media-qcom-camss-scale-the-c-phy-clock.patch
+	0066-clk-qcom-gcc-sm8450-preserve-ufs-retention-and-poll-usb-gdscs.patch
+	0066a-phy-qcom-qmp-ufs-program-the-full-sm8475-init-sequence.patch
+	0066b-clk-qcom-gcc-sm8450-select-gpll3-for-850mhz.patch
+	0067-soc-qcom-ubwc-match-the-sm8475-platform.patch
+	0067a-dt-bindings-phy-describe-sm8475-dsi-phy.patch
+	0067b-drm-msm-dsi-phy-add-sm8475-4nm-phy.patch
+	0067c-dt-bindings-display-describe-sm8475-controllers.patch
+	0067d-arm64-dts-qcom-select-the-sm8475-display-phy.patch
+	0067e-dt-bindings-display-allow-the-sm8475-dsi-phy.patch
+	0067f-misc-fastrpc-enable-sm8475-polling.patch
+	0068-drm-msm-dpu-retain-dsc-state-throughout-video-scanout.patch
+	0069-drm-msm-dpu-add-normal-support-for-dsc-1-2-color-scheme.patch
+	0070-drm-msm-dsi-program-the-dsc-1-2-rate-control-parameters.patch
+	0070a-drm-msm-dpu-keep-peak-bandwidth-above-average.patch
+	0071-asoc-qcom-audioreach-align-shared-memory-read-done-v2-descriptor-with-hardware.patch
+	0072-soc-qcom-apr-validate-gpr-frames-and-drain-released-ports.patch
+	0072a-soc-qcom-apr-deliver-probe-replies.patch
+	0073-asoc-qcom-audioreach-support-voice-graph-descriptors.patch
+	0074-asoc-qcom-q6apm-preserve-graph-and-mapping-ownership-on-errors.patch
+	0075-asoc-qcom-q6apm-add-hostless-graph-transport.patch
+	0076-asoc-qcom-q6apm-dai-retain-dma-until-dsp-teardown-completes.patch
+	0076a-asoc-qcom-q6dma-reset-the-channel-map.patch
+	0077-asoc-lpass-tx-macro-track-and-mute-capture-channels.patch
+	0077a-asoc-codecs-lpass-tx-macro-enable-swr-mic-clocks.patch
+	0078-asoc-qcom-sdw-preserve-codec-stream-ownership.patch
+	0078a-asoc-codecs-wcd-common-propagate-bus-config-errors.patch
+	0078b-asoc-codecs-wcd-common-check-irq-status-reads.patch
+	0078c-asoc-codecs-wcd-mbhc-resume-for-plug-detection.patch
+	0079-asoc-aw88261-retain-per-profile-volume-and-playback-mute.patch
+	0080-asoc-qcom-q6apm-add-hostless-voice-session-control.patch
+	0081-asoc-qcom-sc8280xp-connect-marble-handset-voice-routes.patch
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/config-$_flavor.$arch" .config
+	make ARCH="$_carch" LLVM=1 olddefconfig
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 KBUILD_BUILD_VERSION="$((pkgrel + 1))-$_flavor" Image.gz modules qcom/sm7475-xiaomi-marble.dtb
+}
+
+package() {
+	make modules_install zinstall ARCH="$_carch" LLVM=1 \
+		INSTALL_PATH="$pkgdir/boot" INSTALL_MOD_PATH="$pkgdir/usr" \
+		INSTALL_MOD_STRIP=1
+	install -Dm644 arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dtb "$pkgdir/boot/dtbs/qcom/sm7475-xiaomi-marble.dtb"
+	rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
+	install -Dm644 include/config/kernel.release "$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+}
+
+sha512sums="
+69b2e991c5343886a690e254f6621514cac09b8d9be33941105cf9d094c21eec184529937c0cbaac2ab36008694d915daa99a30ba91a1d15b9112e7e20b7118d  linux-7.3.9.tar.xz
+bcab234d66c629a8f7abf6bf4c07c66df50bc7a142da2ebde2526291c51520f335d864849cdd3714dc529eb63960f009b3974c6f32baf6d60d88fdefb1034078  config-xiaomi-marble.aarch64
+a430cdd594274b5557c9e0644805a7ba184fb29baf91855d63072206be5f079f1ef394ecd2c8f9f6d2d784fb79ab79c88c8529711db80d0073e1b397b60cd58d  0001-dt-bindings-sound-aw88395-describe-aw88263s.patch
+49bd39284c550f76368d3b3a04a75afb25f02d657377f15eaab13210d290f5fcf1bbb77e8194228993a340db4f2e3a71364c6d53b888208837d839dccbe79280  0002-dt-bindings-mfd-qcom-pm8008-allow-regulator-only-use.patch
+37de49620b5e06f7daa8691cb9c048189ef8d3e705de92902afe4a56ae0da32b4d2e5320bb6e772b5d0e22264c9d362f2e207e492df0965331497bf7f55ff72a  0003-dt-bindings-display-msm-sm8450-allow-primary-memory-path.patch
+19d6458c713f6382756946e5c8bbaba4fb5bfca9522d84334fc01764f1c338f61d4ab4a5b5be5b6dd8e18de13632a009ae593266e739d0a138bd1142fe2c98c2  0004-dt-bindings-phy-qcom-snps-eusb2-describe-sm8475.patch
+045e827eb6be4f044a176c407c9acc1f395bf6d16bdf4ba6f552c23233554f7579a1a5fab0ed0a1c8644fffebbe9d9e837fda994c5f4ab868650e0c2f71d99de  0005-fromlist-dt-bindings-pinctrl-qcom-sm8450-tlmm-add-compatible-for-sm8475.patch
+ea7107020c03e64fd81895673604f9f72e986c2ae3ed4c0fe0a5c7ee5f6211ec5261a87d7b98061acf33b10ceb7875de54f6dad90f4f7d82ba446200c13a9dc0  0006-pinctrl-qcom-reuse-sm8450-data-for-sm8475.patch
+e936120ac2096ac68e3c38b371c08ab4efe16ba7175534792da432f7828e0a99bd092cb2625fe819c41554d7b71773f41fc800bc2526fd62bc493a4330d9f0f7  0007-cpufreq-add-sm8475-to-cpufreq-dt-platdev-blocklist.patch
+1bc0b688a95f57b75bda0a1c092be468658ac0d53bfce43814b70b5b7bfe7fb615ad20d31938c1fb474cec529af4be4df134bca43aa924c7f0e321f37c3d2d5d  0008-ufs-host-ufs-qcom-add-850mhz-clk-freq-support-for-unipro-core.patch
+a9cc7ae424b10391afdb84eaf8364c59c5ddb4e477ebf7f8c4b6dd582e736be775d8912577f59a2374f48be5b49804dee9f7a3daee2231889c3e06cecc5085a6  0008a-scsi-ufs-qcom-manage-only-lane-clocks.patch
+3a2345f35408ad568b9024c4886958298a1e916ec4e882cbd81b963a1ffc58d3501182f67b6303a3a60ba5b72c89f6cb69e31f4ea1862196b5a533ce8e9b895a  0009-arm64-dts-qcom-sm8450-add-clock-names-to-mdss.patch
+df56bc1cff5517f2cbda6b3338df31dea7f354e50f75d198e0c9743ecb74adb1e17e87feebb98e6307662aaa92dc51a57e120587199e0b1d2b23b12d1002a2e0  0009a-arm64-dts-qcom-align-the-mdss-clock-names.patch
+7515e268095ca83c0edbc351d16a8f8c253dae4391bddcfe5e3953431c333348438ded184b10ed7732969930ae7f5852848421653eefdbe1a76967cfdf59310f  0010-arm64-dts-qcom-sm8450-add-low-svs-l2-rpmhpd-opp-level.patch
+e51916f8b767b0a52764cd2e64e85036fd0b3c2b6bf11784c89485744de9539a04253a8d9fb015cbb6a66cffc4e6619c17c91d55939812a34bde120699631049  0011-arm64-dts-qcom-add-sm8475-device-tree.patch
+911348e5517f4816b8f7989c888c655830ff3c29e371dbf53a429745d49df31d6195a1443b787bbd0ff6010031ff24b1dbcecc244bffb79ed241c8ba7c1bc29f  0012-soc-qcom-pd-mapper-add-sm8475-compatible.patch
+decc3f43f49529ca6edd2da80ac438e24e2f6fe71aa0141ee8ed24678e275c0fedf8ad0e0712c8543b2be13f6ab2c798c586acdaca3b95d37f0568f6c7853dab  0013-input-misc-add-qualcomm-spmi-pmic-haptics-driver.patch
+e36f26020e3397dd3906172c5ad0497d37357f0a1723a0e11e92861f99353e4a3ab9291aadb486883c170a595a8dcb745d697bf62ad78840fe451f3e1a70c088  0014-media-iris-declare-optional-context-bank-devices.patch
+91b141c130b72b7253b6b0e2a6345bc56706b63cd288b5764eea75ec003304340475f5e6be1fcc37f2d0a03b1ba5b265b88d37ce4a7648fbade8d3a58432678b  0015-media-iris-route-buffers-to-the-matching-context-bank-device.patch
+54cf418a812c92829d246a8cbe9cb017bfa0edd86320fdbac89048dd012e5e3d35eb9bebd469f59b4ca73206fa18127d978d51e0e28763864a6aae5ea760a9e4  0016-media-qcom-camss-add-shared-c-phy-plumbing-for-sm8475.patch
+8d520a207b83e125fa2142242ee1163ce5aba788cab15508f60c8dea65251a6e2a278c8c15f30697d9072c31ce3e5ee05956d0e51670e0bd8d6db992ac3fc83f  0017-asoc-qcom-drive-the-aw88263s-speakers-over-tdm.patch
+4084d294491be8004789514159138dcee286cf64dda2fc00aa3c84cbee98cd0431156d5ff72c7e80efe8f9d7d1648d4d243bba217bc563c431e97712f0fd13d9  0018-dt-bindings-display-panel-add-xiaomi-poco-f5-marble-m16t-panel.patch
+2de283fea0d899433e0951b9ab3d5cf53c3e6e73bd2777eb20aa0f749903c831cd93f731bc31620862c5a376058e3c718bf3e764a5634f4112b9999014d2e819  0019-dt-bindings-media-i2c-add-omnivision-ov64b40-image-sensor.patch
+4ab51a24907ab93ba3fb047c779b9116cb625d8274e43b54a56071b9ad456150c784a18b741efdc83f1c123d29bd07991b1c5aeac7526c817ec18b32a030a83d  0020-dt-bindings-media-qcom-add-sm8475-camss.patch
+d52c3be2e82b3a6cf9ecb42d377c075ac7a90ffedb4097724a68b3b1ce0c04a0ea9778c224546ec6c48cf90f6bb3c324c0bc7a550fab231c7a42c9d2829dbc4e  0020a-net-ipa-add-family-platform-data.patch
+606a44ce2ccc3ef8c4903dd2fa2679cbed64bdb0a58aade32bee16fc90d4ff25ed714cd347b28216f759d5f5fa49283584be3113b13268c3d8838651830e63c4  0021-dt-bindings-net-qcom-ipa-add-sm8450-compatible.patch
+88a7a2ba1cd73c684ca8f90dc22bb6de56e45e89293efa7d59dfa3354de413040e0d89869b8f6cbb08f391ba12fdc5f76927e3620f1d364d1b99e1a40b3dc2ac  0022-mfd-qcom-pm8008-make-interrupt-optional-for-camera-ldo-supply.patch
+db28e6c56cdd50c383af5a288b80af71110b8b92cdc462c623d75fc3ef24fbcdea2263b000695001af2bd57568763520221316a4dd0567fd91d1c0b3a7ca655b  0023-clk-qcom-camcc-sm8450-add-retain-ff-enable-to-gdscs-and-use-shared-rcg-ops.patch
+5ec4b272378bb85f2c7930a71d3afbb89ea1a616d357cac83e8141b4b6bac62b642ce16e123ecb6a734c6498092bd1257f8478d5e0eee0c86c8a5b05c384823f  0024-dt-bindings-interconnect-qcom-osm-l3-add-sm8450-compatible.patch
+4539df7e2d52a16e221ded2c73aa51cdf3af3998df3dae28b17b6d9e2e697b44c537af01e1b0cbb5d57710c794282ebecad026e430ed6d4227b18d2070f4038d  0025-iommu-arm-smmu-qcom-support-secure-non-pixel-context-bank-allocation.patch
+4de2ab9280b24118b03d0e6b0e96d0cf20c2666970f372b4ab0aba135dfebe98b149e9518fe0396590bcc910f04f330d47e42dd5f2fa8d20ad3557d9f9387732  0026-dt-bindings-arm-qcom-describe-xiaomi-marble.patch
+d84c2c8e2d5b25cca064ffb6d9f379b20bc3a4d35a0b081229bbbd6e787b222ffe8b57c68e39a6d11ef6e79ddccb2bc2cb20c8cca82ee7f34168e460795d29db  0027-dt-bindings-input-qcom-spmi-haptics-describe-pm8350b.patch
+aeb99a23a906d99919a75b113595cd37fbb0786fb89c1fb9a52c22567b8418bc16d367b4ee58a5621e845c5e094edba5e90c2beb6bff6b4b9e1a9df7b089a202  0028-dt-bindings-soc-qcom-pmic-glink-describe-sm8475.patch
+41af8c0efff0a6c91b7cd2f2d5eda1e13ac82e03b9c5d485e70efebaae47e3f759bb4bd242210ec2623e9b4e350ba99fa2ebd7103abba311e9b2b66de257bfee  0029-dt-bindings-sound-qcom-describe-board-tdm-rate-and-output-switch.patch
+74d7134703a4f3c5cb60774225c061ed3854c787eaa1d0360df5ca40e49901f58f30ec148249b86fa39a15daa2e97dce1341ae0685316ede9d06c505e3b9c92c  0030-drm-panel-add-the-xiaomi-m16t-panel.patch
+46b27364dd21868095b8317ce644c5ceffc6b082b851888e402f1d3d53913cd2e02e574dde6d3c088b408153b96a1ab1521d233e294a5d3b9dee41b06352790c  0031-drm-msm-size-video-mode-dsc-links-from-the-dsi-format.patch
+58f96d9b06818b669cb6bf0da8fb922ba2aa4ef533b88359ea51d69cc695b67a3b881a72954be91d88a679f013113b1414ce64a35c616d04f75c39d206a08627  0032-media-i2c-add-the-ov64b40-sensor.patch
+07782ed8864e32bdeaf18d3374d2f47867263dd18571cc3eb8de403c6042680e7738e8e76723e593080c87c6991df439bfb5e4b128393e306ab074d8cafb1e9d  0033-media-qcom-camss-support-sm8475-csi-pipelines.patch
+a20a9e17233ceca13f21e25829ee903b8ccaa08db2506a34add34106779f887609e11f1e55c391f9a438ab3ed29de439f458d4878629770a160feb6dbe8d8f93  0034-dt-bindings-media-describe-sm8450-vpu2.patch
+7504d36991c48a57d1d25eedf3deb6221a093e0d98621a3e90ceffd44c521b3661d576fb4cc810f513840c19349dd0b975dc1e1941618a2b5f39e2a2a006fe6c  0035-media-iris-add-platform-data-for-sm8450.patch
+bea995ad72a29c00b1d9b19e14107b242a20707d8f4a5e237f45514ba94e9a53ae23a6e4bdf2b90b35d506993034158a909927c129dfaf5107df3f2300d66277  0036-media-iris-support-the-sm8450-hfi-and-buffer-interfaces.patch
+477737671061f9517083a634e4bd26cb1231443e619c8478aad058d5ccd465bd603203c6ae86e886712450643d46a4b2adbd86b8293a4b052d126c16e63538f6  0037-net-ipa-add-initial-ipa-v5-1-support.patch
+f8c966a2577e2e0e33da2a94fd48c82ee15b1dfd99c9cd8cce97f3b921f7a37cbc5f4c96d2160ae0cca3e33e6cbbf3af8440a26ae614490eae5bb6af127a6b5a  0038-net-ipa-set-ipa-v5-1-resource-src-values.patch
+76924329a40e03bca2c3cc85f4eb619adf05fb2c2522efbe401885c8e0502b8417ff23dd97f1103632c69e88b35e8c9cfdaa6e0e04510e93a7ca0f5031c1ad86  0039-net-ipa-ipa-data-v5-1-add-ipa-mem-stats-tethering-and.patch
+6f9d97598e891446b99ebdd948747325ae1a2636a0931f1d18f388eba8dfe5485edba8d2967ff33e3362b862e41670d3fb2f798b3bcc03fe9bca84cb68aa0425  0040-net-ipa-set-ipa-rsrc-group-dst-ul-for.patch
+2bda999cafd11f20fe35f2806086499524015c6483cb07f4a0f8a2e29e2377c5731549a21a6dd742574298bb3627e9f3aa6d87bbcbad7bcba8979bdaf35bc759  0041-net-ipa-set-correct-imem-address-in-ipa-v5-1.patch
+82e86f54c204af6f50f7d1fee3d0b0f818f818cdda09f8c00696de7b5efcbfd488ab5e7ac8b5ad6e43515d04c6e05410903372f9a4297290dba1436f8135cba5  0042-net-ipa-remove-unused-dst-groups-for-ipa-v5-1.patch
+047e50d4bc4a4a57daba55020d640dcc490ad90ef719a57e8ef17be580317015213b2df55fd1f9a05984dc1ed5f175b2cd784d4fccd474f636805f8460f37fab  0043-net-ipa-v5-1-set-correct-average-bandwidth.patch
+2e1b7d20e80703132704ed748a1dd35790260fd1ab21438efc923e50f1222d468257221fac48f426aa1a21d0ce31ce10dd421b737784cf6cbf6cf7cf20fca391  0044-net-ipa-add-dma-and-qdss-source-group.patch
+b94649ca545112ced8ae59ca1227b722fac07d9601e9b20ca2e0e9ca30077cf2a6e80675ed156c8b8a2e00171bdb7d1cd848c82eebc57c56bab90b470ce6df11  0045-net-ipa-add-ipa-mem-modem-stats-drop-in-v5-1.patch
+c62d9a00dba5a6d1a8a60bebe2a2ce498a97424f548b1bdb41500ec9198da88d9dd1387f94543cad775d3d0387fcd4455cb0e1d1b651b27429cf66a623b64d72  0045a-net-ipa-set-correct-drop-statistics-region.patch
+6779a9f6dfb293ddd03ce8955f89ea4bc81cecca2997f52327a53fb9d50e14c131db858eb88228289c29129616e3d99ae440cd3feb37713a2b3bf0819e0a3dab  0046-net-ipa-match-ipa-5-1-to-the-stable-driver-interfaces.patch
+241372d772bb8c9c98508fb35b5b4282362d39099bfdf93956c7c5065bb20d8173e88589ff4e5f9d4cf7139d2f8e04d7deebba3c38c4b15935ba5b44816e33a9  0047-power-supply-qcom-battmgr-handle-the-sm8475-property-layout.patch
+152e874c5d3a70af5f0e2fa2c6b76a5faf0620f89a3609ebc06798afec7fcf6fef5907d822d0e405b044fbca5daea1438666bc961654271986047681cc3e7e20  0048-input-qcom-spmi-haptics-match-the-pm8350b-hap520.patch
+2fa2c3a678861c71a322e997137d9c1ba10363aee37e17e366be74cbb282425c4fde5bedc62c521e6d247adec1c07e36ba0d9f57f14f77b98ccfb2e0a472c5a4  0049-asoc-aw88261-support-aw88263s-and-its-interface-profile.patch
+ff24af245cc31613004916fa7189921859f79bca6d3fc2b2b4d2b95af1cc20d90007f0f4e1a22b53eaa8a939f3bb076b2404cb844159fb69cc746ae71d424b49  0050-asoc-qcom-expose-earpiece-routing-and-the-board-tdm-rate.patch
+9a7e4663a29f5abb23389069375c531978e1221dd7b955f63d4f2fca7aaa77914b703e0187e0e2043ab1689112cee2287ff5728fbf6a117b3d1573893327e8db  0051-arm64-dts-qcom-add-sm8475-platform-resources.patch
+908072f705315b399c62b0fdfa75b452f300d25b1e79215e9beeb40a8a03f2b059506875f46ac46c35e194588812e39dc406d4930e20a9219965cc2082e45e99  0052-arm64-dts-qcom-sm8475-describe-camss-resources.patch
+2f9e0ea95cbf9889d3bc097ff0647db81cd0b8a876ca7df972d9ab0d732d436ead88176eed4185a3b61b2847dc9d5c14855822bb16e06b1176ba9564aa043bbd  0053-arm64-dts-qcom-add-xiaomi-poco-f5-and-redmi-note-12-turbo.patch
+a2a8df6fbb4d6e395cdc1ca565b55ce5f20134ce589ff9e5da4c46abdffc7ac81e8d4c448889c33535dbf1e8ce2f8a9d757530d50470c278ef9c003659e1433a  0056-arm64-dts-qcom-fix-sm8450-qup1-interconnect-routing.patch
+53687885d1b89b8392df7073c964d9414bed0ef2160343d6d002369540ffa41acee63d33d85595d52be3fa45ee9deee303dda4e1a52d50e5d575242a16f29a72  0057-arm64-dts-qcom-sm8450-switch-mdss-interconnects-to-primary-path.patch
+d93117c114e7b61bb637448fcbdf751df8a4fe7834e8e35ccf55259df54af2f6f2ec8196f00c0752b477520598808f07fd4a6be40a7584ef31a95cac89ce751e  0058-interconnect-qcom-sm8450-drop-duplicate-disp-bcms-and-nodes.patch
+a54ab56deee5e8b21e9bdc242af94bdd772f213cdba9bcddd2888d6788b7c63bea6d980e5ea816e84806423314a1fd5d0f15c2a857f8f76a7088531b473f25fe  0061-media-i2c-ov64b40-suspend-synchronously-in-stop-streaming.patch
+6f51442e246e25690b421e853192fc19a02223e3ec09da8cf3f10d756b301dc0fc8111ec658c12d15ec38836405327003e650801b85e746e74068f6abb98c12c  0062-i2c-qcom-cci-return-initialization-status.patch
+1292dea39663e8efdd6e7d9057306f99b8571f79c0f24966938cb5bbf29b35be8eded103d720a4499e5fe55d87e6a3b85ed504c0168c3c66566939349363d82e  0063-i2c-qcom-cci-reset-the-controller-when-it-resumes.patch
+cdfc3f2c26bab096a189a460df960cc02856468fef0490a6421e1ee940d8cb02f534c2b05574d444a959e6e822bb6469d3af39e93d848749fc95d30e1ae55831  0064-i2c-qcom-cci-retry-a-timed-out-first-message.patch
+73a72b8d65e47ccb0e42856514ead773fc2dde1fe5bae8462a5c9e17bde34f28fb850e64e4fea042ffbd7b30ae41b2943eebb076518c0f8dde991aa0020e50d5  0065-media-qcom-camss-preserve-sm8475-csiphy-lane-mask.patch
+3b52a76e94e74e5ebdd335b0022cedff41e8c160d462fac0b07814717c4b5fcf6701d4c1e126cb35ff0b5e22ed1428082d1cfe898017cf7dc85ab42a658f6d8f  0065a-media-qcom-camss-unwind-stream-failures.patch
+64ded4c19edb2df4e22f8a4cc7a220a1dfcd7b5cf1cf0a7339d99911cc42bf393693848f9b9ba36efa018891843cc50b64450a97f78d45e0aca26ffd4a61e5ee  0065b-media-qcom-camss-scale-the-c-phy-clock.patch
+4bc254080b42f174c6a8ad491580d27699bd5fb004e745dc6fabfa7f92766b2392fff5ea06b5d8c79595aefafd794b1b25da6debda70da74cc8448afc2d1e424  0066-clk-qcom-gcc-sm8450-preserve-ufs-retention-and-poll-usb-gdscs.patch
+6f5ea44745e4cbb5755f2de9a70ba3d73294c76f1a29bba16a51c307c081a113fc769d904d0042ecc98d74b84ef0f992a3f1f5d53e09e303ce1985e47443250d  0066a-phy-qcom-qmp-ufs-program-the-full-sm8475-init-sequence.patch
+a3d8dc75a4aae0969e516ed06f99e8711c085a82bc08832fbd809c3996bd3985105af47ab14f15ff5dd2eeb6570caa6bbdf34e3170b92ddab543ffdfef9fd635  0066b-clk-qcom-gcc-sm8450-select-gpll3-for-850mhz.patch
+801712789a0cc506884ec24c0d23c56eaa066060729bc76ca0c0612f1dc94b8abd2eb4fe5cc2755ab30558f99c39aff10f1be4eb709bc2b133477934c91352c4  0067-soc-qcom-ubwc-match-the-sm8475-platform.patch
+8deea86564123aa882791dec81c5855342360af53ca306f61db8b4cb8ba1f5865167082620ae8e777ac28660405e2c76a42cf5aec64412ceb7d01f4d52593ccb  0067a-dt-bindings-phy-describe-sm8475-dsi-phy.patch
+5ffe7366444c875bdc6c4967da13f5be2be130f51df7641e40922a05e18f905f306af0a5d44a37a2cba9ab1aa288e3f4b4043221341f9c931b11f800a908b763  0067b-drm-msm-dsi-phy-add-sm8475-4nm-phy.patch
+d29d154558f304a9cfbefa4786afb116720ad208403af0cadb5da822fdfe3beb01497ab459d53907274ba5be94b8820c357302f82ebe98c11664bf820b5e1347  0067c-dt-bindings-display-describe-sm8475-controllers.patch
+ecfc787ea1095efb438233ee72e74dfaed86dd0c700b062e8209a56e5985678acf111c9d9e096ceab338c39161c9825410eb118303b61e01ae2f09ed76a95b91  0067d-arm64-dts-qcom-select-the-sm8475-display-phy.patch
+4183ba89098dd1d30ebe86b2d9cfa1a86c4189cc54055d70412df3704d7a24b14455e1c7f63fa41494829d74543d9f4c4de9613864de007226c542ce0ef34ced  0067e-dt-bindings-display-allow-the-sm8475-dsi-phy.patch
+fe625801199057b43a0048f58436894169c5bbed2fde644b66851d1b1eaa71101cad305ad55c1e10d8664fd46a06d6b0393f0c7ed5f439b90050497d1b8f6ee8  0067f-misc-fastrpc-enable-sm8475-polling.patch
+188a212fb2bbdfccf876c8c25a2a80bbc840f8e6c2eb748bf1a62935757cad2df4c1fc4444a5d1c890b99e11a44c49133f7950129335d7b288c457d41edfed46  0068-drm-msm-dpu-retain-dsc-state-throughout-video-scanout.patch
+1e643d66a36d62561be9c16304bb8b07ec32f37c88321162e6cddf9ffc45d6ab8bd8bfacd4f00598aca2170cd8ea160465a0ec103c0ec174bcf390ef2634b20a  0069-drm-msm-dpu-add-normal-support-for-dsc-1-2-color-scheme.patch
+7510d513d330f58276040319a66908ba84346523d3d79486decdcc25d75d8b600b8892ce44c2fa7fac606a4b8e85de0716d196112d5091602a264cfa6dcd30fa  0070-drm-msm-dsi-program-the-dsc-1-2-rate-control-parameters.patch
+b81748a3a38ca62046aeddea10ea290875b3f1ce905af1c18e597ae9ca249170ba57ca7b3d0f0c414bbbf3d8954ecdb95becc11570edcd9795e47d53147435bf  0070a-drm-msm-dpu-keep-peak-bandwidth-above-average.patch
+84601e2a3b612365b07d7fac7d6a9b03be20f64054630e4d0085b4518e20ede89b1f67644743cdcc9a0abee2ac0dde4856de410e8838067b4fa14f690925935d  0071-asoc-qcom-audioreach-align-shared-memory-read-done-v2-descriptor-with-hardware.patch
+2b8eec24e70ecaf900abde6751fa6e6f34847fc53be079497d39e430fbd6e4ddd9c783f64110b632826fa7f7d8535fbc743f1e7eedbdbc67c3eaa69dd0bca777  0072-soc-qcom-apr-validate-gpr-frames-and-drain-released-ports.patch
+4b178cb891f12b620a5cd8a951762b8701f2e0bcf2b745f06240aba853668ae369c8c5f2fdce25a0af2c0283d87fa5e464c893c4a75b9fccd65e2c5c416940db  0072a-soc-qcom-apr-deliver-probe-replies.patch
+535dfea9231b346d059f082eabcc288db317ebd86e6dee471fbc9b6a14995020050b8e8577aaeedc2577ae24eb4b19fb2c02e4811250c5108bd5553afa1a079b  0073-asoc-qcom-audioreach-support-voice-graph-descriptors.patch
+6158bfb41d37e87b3c552d7224c85f69b6ee64d88beb232f88366f19e9588501dbc9dd8888b7218b8b65748847fd8019abe136b433a4997bded3bd823dded13c  0074-asoc-qcom-q6apm-preserve-graph-and-mapping-ownership-on-errors.patch
+844466068903fd8746a039a45adfce1f4dc10ea3ff4c3da391add8a44cd2eddd1dd55a86f8eab9e9d4db7a1c15f912223795a4ce708fe0abf10e6bb94c1da6a1  0075-asoc-qcom-q6apm-add-hostless-graph-transport.patch
+ae173162b1906e58e99be50d4597292e47bec0a8154a05468e659af424af29546273b65f6f8cf42bcca9f06b9173788f8171c7bc53afc66573c6bbfa1cfa29f9  0076-asoc-qcom-q6apm-dai-retain-dma-until-dsp-teardown-completes.patch
+4debdd8e57353fe1daf0f3211c1f76bca5c4e2f29a7dd2e62822e998deeff8f1edd115061cd220e274344448d89cb735419b28961a373354bd2802167731bfaa  0076a-asoc-qcom-q6dma-reset-the-channel-map.patch
+c9b34fa83cb2734d409ed080f70ef72639fe1e6e3719b28a691801a05a6e54b341789c4697054c3de9df4ff267b253b614207da88183391495f8a1c12b8c6f44  0077-asoc-lpass-tx-macro-track-and-mute-capture-channels.patch
+3b708b4d4a1707eb4cd8d880180ec00c5ee6bc4dcda20cbc44280541ade6aef2c9876dfeb27646f9f1d4d38af94c553a0782fbf5dcd6c1068e76db64ebd75eb0  0077a-asoc-codecs-lpass-tx-macro-enable-swr-mic-clocks.patch
+9a5382fa0ad7ec35feea3f3e248e15c923536ac3d6fd466915884014266d034a95004cebc1fdba404b31b43af23a1c8390572002700a089b3bb5bbef5950ed9f  0078-asoc-qcom-sdw-preserve-codec-stream-ownership.patch
+12a410cdcfd651c4e1f963dc79480e479d0116bf2c6688bee88778dbb64d96d3d250baa3c568081791f5e297178a4c1391663c4bac1d40783f4d8dd1288afccb  0078a-asoc-codecs-wcd-common-propagate-bus-config-errors.patch
+00858f70a449496bee020acc140e42e30e031912b86aa1e887e556a34cf1378dfc8e4516b9f7f78e31bbef0fcfddef219d911973a9f777bcc1e05c851f288901  0078b-asoc-codecs-wcd-common-check-irq-status-reads.patch
+3c9f31f7eedd811044c30ff003c3c254e97ab4e67de15958853b26fbe0d95c04d5e154970d3c411408342cc32a7c3c13e639b35c16fc0c6c17cfacbc5fe3d13b  0078c-asoc-codecs-wcd-mbhc-resume-for-plug-detection.patch
+f99b152dd00e8d81d849f0d33d0299eac4650041e26716f2a68864060fa92a7a7cb514c10018bfefdba515b108ac12ef92e71d70e714a36ab687ee1d118a174a  0079-asoc-aw88261-retain-per-profile-volume-and-playback-mute.patch
+30b9c8716aa9caf69dd82cfcb91b4c67c338fb34e5a3cfb19d97041f5a3ed4bd9ac7647e8c53c91d946ec45bc6ae7288d79d1a7881409e503e7bbef8631b1bfa  0080-asoc-qcom-q6apm-add-hostless-voice-session-control.patch
+d8282dda1cb8d48ec2b2affadc4f26b02d1dbad2ae8a1110da971835340f03c8303e7c13d8c12e18a37963e3ea9987d9d466c16c9d98a169c8cb80a53d0f08b9  0081-asoc-qcom-sc8280xp-connect-marble-handset-voice-routes.patch
+"

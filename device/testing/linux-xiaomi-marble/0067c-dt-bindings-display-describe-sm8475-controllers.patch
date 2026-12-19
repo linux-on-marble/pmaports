@@ -1,0 +1,107 @@
+From f509a95e7dbcc96ee07afb8582a89e6e1565ea9c Mon Sep 17 00:00:00 2001
+From: Simayon <simayonthampi@gmail.com>
+Date: Tue, 17 Nov 2026 08:16:43 +0530
+Subject: [PATCH] dt-bindings: display/msm: Document the SM8475 MDSS, DPU and
+ DSI controller
+
+SM8475 has the display blocks of SM8450. Give each its own compatible,
+with the SM8450 one as the fallback, so that the quirks of SM8475's
+panel can be told apart without checking the board in the drivers.
+---
+ .../display/msm/dsi-controller-main.yaml      |  4 ++++
+ .../bindings/display/msm/qcom,sc7280-dpu.yaml | 18 +++++++++------
+ .../display/msm/qcom,sm8450-mdss.yaml         | 23 +++++++++++++++----
+ 3 files changed, 33 insertions(+), 12 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/display/msm/dsi-controller-main.yaml b/Documentation/devicetree/bindings/display/msm/dsi-controller-main.yaml
+index e4fd1cbbd4e09e..a982170d52d896 100644
+--- a/Documentation/devicetree/bindings/display/msm/dsi-controller-main.yaml
++++ b/Documentation/devicetree/bindings/display/msm/dsi-controller-main.yaml
+@@ -47,6 +47,10 @@ properties:
+               - qcom,sm8650-dsi-ctrl
+               - qcom,sm8750-dsi-ctrl
+           - const: qcom,mdss-dsi-ctrl
++      - items:
++          - const: qcom,sm8475-dsi-ctrl
++          - const: qcom,sm8450-dsi-ctrl
++          - const: qcom,mdss-dsi-ctrl
+       - items:
+           - const: qcom,shikra-dsi-ctrl
+           - const: qcom,qcm2290-dsi-ctrl
+diff --git a/Documentation/devicetree/bindings/display/msm/qcom,sc7280-dpu.yaml b/Documentation/devicetree/bindings/display/msm/qcom,sc7280-dpu.yaml
+index df9ec15ad6c3ca..f5f5c6b3c656d9 100644
+--- a/Documentation/devicetree/bindings/display/msm/qcom,sc7280-dpu.yaml
++++ b/Documentation/devicetree/bindings/display/msm/qcom,sc7280-dpu.yaml
+@@ -16,13 +16,17 @@ $ref: /schemas/display/msm/dpu-common.yaml#
+ 
+ properties:
+   compatible:
+-    enum:
+-      - qcom,sar2130p-dpu
+-      - qcom,sc7280-dpu
+-      - qcom,sc8280xp-dpu
+-      - qcom,sm8350-dpu
+-      - qcom,sm8450-dpu
+-      - qcom,sm8550-dpu
++    oneOf:
++      - enum:
++          - qcom,sar2130p-dpu
++          - qcom,sc7280-dpu
++          - qcom,sc8280xp-dpu
++          - qcom,sm8350-dpu
++          - qcom,sm8450-dpu
++          - qcom,sm8550-dpu
++      - items:
++          - const: qcom,sm8475-dpu
++          - const: qcom,sm8450-dpu
+ 
+   reg:
+     items:
+diff --git a/Documentation/devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml b/Documentation/devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml
+index 747a2e9665f4fd..8d38ff19b68c32 100644
+--- a/Documentation/devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml
++++ b/Documentation/devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml
+@@ -17,7 +17,11 @@ $ref: /schemas/display/msm/mdss-common.yaml#
+ 
+ properties:
+   compatible:
+-    const: qcom,sm8450-mdss
++    oneOf:
++      - const: qcom,sm8450-mdss
++      - items:
++          - const: qcom,sm8475-mdss
++          - const: qcom,sm8450-mdss
+ 
+   clocks:
+     items:
+@@ -42,7 +46,11 @@ patternProperties:
+ 
+     properties:
+       compatible:
+-        const: qcom,sm8450-dpu
++        oneOf:
++          - const: qcom,sm8450-dpu
++          - items:
++              - const: qcom,sm8475-dpu
++              - const: qcom,sm8450-dpu
+ 
+   "^displayport-controller@[0-9a-f]+$":
+     type: object
+@@ -60,9 +68,14 @@ patternProperties:
+ 
+     properties:
+       compatible:
+-        items:
+-          - const: qcom,sm8450-dsi-ctrl
+-          - const: qcom,mdss-dsi-ctrl
++        oneOf:
++          - items:
++              - const: qcom,sm8450-dsi-ctrl
++              - const: qcom,mdss-dsi-ctrl
++          - items:
++              - const: qcom,sm8475-dsi-ctrl
++              - const: qcom,sm8450-dsi-ctrl
++              - const: qcom,mdss-dsi-ctrl
+ 
+   "^phy@[0-9a-f]+$":
+     type: object

@@ -1,0 +1,29 @@
+From 62ee45aefe43c802404c444b6f12820c07bf28ec Mon Sep 17 00:00:00 2001
+From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
+Date: Sat, 19 Dec 2026 15:00:00 +0300
+Subject: [PATCH] dt-bindings: soc: qcom,pmic-glink: describe SM8475
+
+Describe SM8475 firmware with the SM8450 protocol fallback.
+
+Co-developed-by: Halhadus <eneshakans45@proton.me>
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ .../devicetree/bindings/soc/qcom/qcom,pmic-glink.yaml        | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/soc/qcom/qcom,pmic-glink.yaml b/Documentation/devicetree/bindings/soc/qcom/qcom,pmic-glink.yaml
+index 16ad4f5..d4478d9 100644
+--- a/Documentation/devicetree/bindings/soc/qcom/qcom,pmic-glink.yaml
++++ b/Documentation/devicetree/bindings/soc/qcom/qcom,pmic-glink.yaml
+@@ -43,6 +43,11 @@ properties:
+               - qcom,sm7325-pmic-glink
+           - const: qcom,qcm6490-pmic-glink
+           - const: qcom,pmic-glink
++      - items:
++          - enum:
++              - qcom,sm8475-pmic-glink
++          - const: qcom,sm8450-pmic-glink
++          - const: qcom,pmic-glink
+       - items:
+           - enum:
+               - qcom,eliza-pmic-glink
