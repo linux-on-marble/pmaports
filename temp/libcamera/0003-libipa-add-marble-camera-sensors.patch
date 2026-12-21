@@ -1,0 +1,139 @@
+From 0884345dc4b6d9cda1a88ee688911489f7b6941f Mon Sep 17 00:00:00 2001
+From: dianqk <dianqk@dianqk.net>
+Date: Mon, 21 Dec 2026 15:37:49 +0300
+Subject: [PATCH] libipa: add GC02M1, OV64B40 and S5K3P9 sensor support
+
+Register gain conversion helpers and static properties for the Marble
+camera sensors. IMX355 is already supported.
+
+Match the V4L2 control units exposed by the kernel drivers: GC02M1 uses
+1/1024 gain units, S5K3P9 uses 1/32, and OV64B40 uses 1/128. Do not impose
+a fixed black level without calibration. Only map the disabled OV64B40
+test pattern until the driver identifies its remaining pattern modes.
+
+Source: https://github.com/nixos-android-devices/nixos-android-devices/blob/865fb12ddfb0aaa1496a9c479be7e017df3aac9c/pkgs/libcamera/marble.patch
+Co-developed-by: Halhadus <eneshakans45@proton.me>
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ src/ipa/libipa/camera_sensor_helper.cpp       | 30 +++++++++++++++
+ .../sensor/camera_sensor_properties.cpp       | 38 +++++++++++++++++++
+ 2 files changed, 68 insertions(+)
+
+diff --git a/src/ipa/libipa/camera_sensor_helper.cpp b/src/ipa/libipa/camera_sensor_helper.cpp
+index 359040e..a536844 100644
+--- a/src/ipa/libipa/camera_sensor_helper.cpp
++++ b/src/ipa/libipa/camera_sensor_helper.cpp
+@@ -495,6 +495,16 @@ private:
+ };
+ REGISTER_CAMERA_SENSOR_HELPER("ar0521", CameraSensorHelperAr0521)
+ 
++class CameraSensorHelperGc02m1 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperGc02m1()
++	{
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 1024 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("gc02m1", CameraSensorHelperGc02m1)
++
+ class CameraSensorHelperGc05a2 : public CameraSensorHelper
+ {
+ public:
+@@ -851,6 +861,16 @@ public:
+ };
+ REGISTER_CAMERA_SENSOR_HELPER("ov64a40", CameraSensorHelperOv64a40)
+ 
++class CameraSensorHelperOv64b40 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperOv64b40()
++	{
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 128 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("ov64b40", CameraSensorHelperOv64b40)
++
+ class CameraSensorHelperOv8858 : public CameraSensorHelper
+ {
+ public:
+@@ -915,6 +935,16 @@ REGISTER_CAMERA_SENSOR_HELPER("vd56g3", CameraSensorHelperVd56g3)
+ 
+ #endif /* __DOXYGEN__ */
+ 
++class CameraSensorHelperS5k3p9 : public CameraSensorHelper
++{
++public:
++	CameraSensorHelperS5k3p9()
++	{
++		gain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
++	}
++};
++REGISTER_CAMERA_SENSOR_HELPER("s5k3p9", CameraSensorHelperS5k3p9)
++
+ } /* namespace ipa */
+ 
+ } /* namespace libcamera */
+diff --git a/src/libcamera/sensor/camera_sensor_properties.cpp b/src/libcamera/sensor/camera_sensor_properties.cpp
+index 20cfd0b..c79c553 100644
+--- a/src/libcamera/sensor/camera_sensor_properties.cpp
++++ b/src/libcamera/sensor/camera_sensor_properties.cpp
+@@ -106,6 +106,16 @@ const CameraSensorProperties *CameraSensorProperties::get(const std::string &sen
+ 			},
+ 			.sensorDelays = { },
+ 		} },
++		{ "gc02m1", {
++			.unitCellSize = { 1750, 1750 },
++			.testPatternModes = { },
++			.sensorDelays = {
++				.exposureDelay = 2,
++				.gainDelay = 2,
++				.vblankDelay = 2,
++				.hblankDelay = 2
++			},
++		} },
+ 		{ "gc05a2", {
+ 			.unitCellSize = { 1120, 1120 },
+ 			.testPatternModes = {
+@@ -514,6 +524,18 @@ const CameraSensorProperties *CameraSensorProperties::get(const std::string &sen
+ 				.hblankDelay = 2
+ 			},
+ 		} },
++		{ "ov64b40", {
++			.unitCellSize = { 700, 700 },
++			.testPatternModes = {
++				{ controls::draft::TestPatternModeOff, 0 },
++			},
++			.sensorDelays = {
++				.exposureDelay = 2,
++				.gainDelay = 2,
++				.vblankDelay = 2,
++				.hblankDelay = 2
++			},
++		} },
+ 		{ "ov7251", {
+ 			.unitCellSize = { 3000, 3000 },
+ 			.testPatternModes =  { },
+@@ -571,6 +593,22 @@ const CameraSensorProperties *CameraSensorProperties::get(const std::string &sen
+ 			},
+ 			.sensorDelays = { },
+ 		} },
++		{ "s5k3p9", {
++			.unitCellSize = { 1000, 1000 },
++			.testPatternModes = {
++				{ controls::draft::TestPatternModeOff, 0 },
++				{ controls::draft::TestPatternModeSolidColor, 1 },
++				{ controls::draft::TestPatternModeColorBars, 2 },
++				{ controls::draft::TestPatternModeColorBarsFadeToGray, 3 },
++				{ controls::draft::TestPatternModePn9, 4 },
++			},
++			.sensorDelays = {
++				.exposureDelay = 2,
++				.gainDelay = 2,
++				.vblankDelay = 2,
++				.hblankDelay = 2
++			},
++		} },
+ 		{ "vd55g1", {
+ 			.unitCellSize = { 2160, 2160 },
+ 			.testPatternModes = {
