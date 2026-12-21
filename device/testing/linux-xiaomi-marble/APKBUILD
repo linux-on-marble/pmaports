@@ -2,7 +2,7 @@ maintainer="Halhadus <eneshakans45@proton.me>"
 _flavor="xiaomi-marble"
 pkgname=linux-$_flavor
 pkgver=7.3.9
-pkgrel=7
+pkgrel=9
 pkgdesc="Stable kernel for Xiaomi POCO F5 / Redmi Note 12 Turbo"
 arch="aarch64"
 _carch="arm64"
@@ -111,6 +111,20 @@ source="
 	0079-asoc-aw88261-retain-per-profile-volume-and-playback-mute.patch
 	0080-asoc-qcom-q6apm-add-hostless-voice-session-control.patch
 	0081-asoc-qcom-sc8280xp-connect-marble-handset-voice-routes.patch
+	0082-scsi-ufs-qcom-power-down-sm8450-during-system-suspend.patch
+	0083-dt-bindings-clock-qcom-gcc-sm8450-add-cx-domain.patch
+	0084-clk-qcom-gcc-sm8450-enable-runtime-pm.patch
+	0085-arm64-dts-qcom-sm8450-connect-gcc-to-cx.patch
+	0086-dt-bindings-ufs-qcom-add-sm8475-controller.patch
+	0087-scsi-ufs-qcom-add-sm8475-turbo-mode.patch
+	0088-arm64-dts-qcom-sm8475-add-ufs-operating-points.patch
+	0089-power-supply-qcom-battmgr-report-sm8475-usb-port-type.patch
+	0090-arm64-dts-qcom-marble-disable-unsupported-qce.patch
+	0092-dt-bindings-media-galaxycore-gc02m1.patch
+	0093-media-i2c-add-galaxycore-gc02m1.patch
+	0094-dt-bindings-media-samsung-s5k3p9.patch
+	0095-media-i2c-add-samsung-s5k3p9.patch
+	0096-arm64-dts-qcom-marble-connect-front-and-macro-cameras.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -136,7 +150,7 @@ package() {
 
 sha512sums="
 69b2e991c5343886a690e254f6621514cac09b8d9be33941105cf9d094c21eec184529937c0cbaac2ab36008694d915daa99a30ba91a1d15b9112e7e20b7118d  linux-7.3.9.tar.xz
-bcab234d66c629a8f7abf6bf4c07c66df50bc7a142da2ebde2526291c51520f335d864849cdd3714dc529eb63960f009b3974c6f32baf6d60d88fdefb1034078  config-xiaomi-marble.aarch64
+42704bd4ace906fa8d37110e20f64f0ff47ddc9a96415515790eb8243a7c6806530c9416dc98db4415b3992d20eef34ea7a117b83bf1d0c73c4b8aabf856a94c  config-xiaomi-marble.aarch64
 a430cdd594274b5557c9e0644805a7ba184fb29baf91855d63072206be5f079f1ef394ecd2c8f9f6d2d784fb79ab79c88c8529711db80d0073e1b397b60cd58d  0001-dt-bindings-sound-aw88395-describe-aw88263s.patch
 49bd39284c550f76368d3b3a04a75afb25f02d657377f15eaab13210d290f5fcf1bbb77e8194228993a340db4f2e3a71364c6d53b888208837d839dccbe79280  0002-dt-bindings-mfd-qcom-pm8008-allow-regulator-only-use.patch
 37de49620b5e06f7daa8691cb9c048189ef8d3e705de92902afe4a56ae0da32b4d2e5320bb6e772b5d0e22264c9d362f2e207e492df0965331497bf7f55ff72a  0003-dt-bindings-display-msm-sm8450-allow-primary-memory-path.patch
@@ -235,4 +249,18 @@ c9b34fa83cb2734d409ed080f70ef72639fe1e6e3719b28a691801a05a6e54b341789c4697054c3d
 f99b152dd00e8d81d849f0d33d0299eac4650041e26716f2a68864060fa92a7a7cb514c10018bfefdba515b108ac12ef92e71d70e714a36ab687ee1d118a174a  0079-asoc-aw88261-retain-per-profile-volume-and-playback-mute.patch
 30b9c8716aa9caf69dd82cfcb91b4c67c338fb34e5a3cfb19d97041f5a3ed4bd9ac7647e8c53c91d946ec45bc6ae7288d79d1a7881409e503e7bbef8631b1bfa  0080-asoc-qcom-q6apm-add-hostless-voice-session-control.patch
 d8282dda1cb8d48ec2b2affadc4f26b02d1dbad2ae8a1110da971835340f03c8303e7c13d8c12e18a37963e3ea9987d9d466c16c9d98a169c8cb80a53d0f08b9  0081-asoc-qcom-sc8280xp-connect-marble-handset-voice-routes.patch
+35d0020c5894e5f4f152c1bd2b33cae645db7a0eb459d05b35b24c92b327050819f96749b0bea9ad4e4a2cf131f0f6dc59ac289178a7994d3c178d34e9e79164  0082-scsi-ufs-qcom-power-down-sm8450-during-system-suspend.patch
+7caa4092795078a1ea50d755cc06a046b32bc6df0c4567da5d077c8649bd66927a6dcfb5398c7d1c8d16b733af6910802455200eccc8510cd5889f32523fb532  0083-dt-bindings-clock-qcom-gcc-sm8450-add-cx-domain.patch
+8406471bc244b52066baf896b6bf6b680f33aeccc75377c2ffcdfa09ecdf3b255d6d686345b84028a55bcfdedcfd9d7d6f97a2d576ceb403b0ad4da650ee002d  0084-clk-qcom-gcc-sm8450-enable-runtime-pm.patch
+35cb33e62cbcb9f35d6c979b0b0cce122a4b7fe8323359c17f6f69c5b3efb78677b806d6101cc1882f706ea369ca904d7ac52d306cf4e5fb7af81472c8c54d52  0085-arm64-dts-qcom-sm8450-connect-gcc-to-cx.patch
+8f38771099743508034ca9238191e19fcbecc85c8a3588c6d82588c1f696f76a6061718fb96c3f81362422a6d8f16e90680340c0cfa0a55e96f05f95613ce731  0086-dt-bindings-ufs-qcom-add-sm8475-controller.patch
+2e9d5a06a26dd187bbf1e0677450cf430b34150438a60c845e5c943b50dea59980815aba2826dc5eecd4a6416d09855f7874d0e3540493cdbbb50eccd80f1aa7  0087-scsi-ufs-qcom-add-sm8475-turbo-mode.patch
+82c5365a7cb0e6847fabfcad8beda8a5eca84ebe97a09e9428a5bdcdeab8275bf01e8864d4c5c5db30fdedc8c09afa241fafeb0f975fdb00f6d4e311dba2cc29  0088-arm64-dts-qcom-sm8475-add-ufs-operating-points.patch
+5353615447ee97df819aba79e78397a60b19175a8dcfc3b6383908df3f12b9bda5b667ac7ae49b6deb166c2adce98a29f5403518dfe7815a280fdac4205b6d83  0089-power-supply-qcom-battmgr-report-sm8475-usb-port-type.patch
+fbe92c94a658b4a46e1de2aa93cf66c2215b3b9c3ee04e96a6635024fb06bb31d0427f30b1827721c55a659f981137160f3958827221a9dd9b507136960fc1b3  0090-arm64-dts-qcom-marble-disable-unsupported-qce.patch
+50cf144547136c08a2c612333bcef28676a8e2abe466889cfac57ff01880fb8274011542766a719b8be0cc2e6d70dc1f699ff5eeb6c14b1917f86ec3c784ce1f  0092-dt-bindings-media-galaxycore-gc02m1.patch
+37f371e8fed10738dbd546534dddcbeefe02d5444f1fba58e8dc9ff532f32a9bac27348452ec990215cc450f26838e14ababe8bb7dc573f8f89348ec485cde30  0093-media-i2c-add-galaxycore-gc02m1.patch
+1be3d06a19c6d160b45556d9ea697e75b305408154a17992c95a193f1b410642196eb4f08470a8de1d6e15b368f9124ebfe2dcdfc15857c68f9ca2915c6d90cf  0094-dt-bindings-media-samsung-s5k3p9.patch
+d135ae78df07cf4da294f38d7f9229eab91fc8eb93cd36a2eb866be08186859cb087f9b230cc911d562947e5ab2470cf0fa513d966a8f0bbb75b0f8ac5bdc63f  0095-media-i2c-add-samsung-s5k3p9.patch
+53b8f50cf75c565eecfb9ce12f56036b3dbde8be0249089273bc0323d6687d2feeeb4fa9ef76c7010755a99c30bb158f8e7bc2af861ad1cf51edc989852b3ed4  0096-arm64-dts-qcom-marble-connect-front-and-macro-cameras.patch
 "

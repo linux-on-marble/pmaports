@@ -1,0 +1,31 @@
+From aa7d622e3c85ab6cbc299e640bcc181aa96458bd Mon Sep 17 00:00:00 2001
+From: dianqk <dianqk@dianqk.net>
+Date: Mon, 26 Oct 2026 12:00:00 +0800
+Subject: [PATCH] arm64: dts: qcom: marble: disable the unsupported QCE
+ consumer
+
+CRYPTO_DEV_QCE is disabled by its BROKEN dependency. The enabled DT
+consumer otherwise keeps interconnect sync_state pending without a
+driver. Disable that consumer so the interconnect providers can release
+their boot votes.
+
+Signed-off-by: dianqk <dianqk@dianqk.net>
+---
+ arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index 8c9ece4..23c44bb 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -573,6 +573,10 @@ &cpu7 {
+ 	dynamic-power-coefficient = <509>;
+ };
+ 
++&crypto {
++	status = "disabled";
++};
++
+ &gpi_dma0 {
+ 	status = "okay";
+ };
