@@ -1,4 +1,4 @@
-From af7f137396f07e5c6a494d395e81744e4dd03eb6 Mon Sep 17 00:00:00 2001
+From 63e3563c213fb6a77f2b66ef46136baa29ac696c Mon Sep 17 00:00:00 2001
 From: Halhadus <eneshakans45@proton.me>
 Date: Sun, 20 Dec 2026 03:56:22 +0300
 Subject: [PATCH] ASoC: aw88261: retain per-profile volume and playback mute
@@ -16,12 +16,12 @@ Subscribe the AIF widget to power-up before accepting playback triggers.
 
 Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
- sound/soc/codecs/aw88261.c | 261 +++++++++++++++++++++++++++++++++++++++------
+ sound/soc/codecs/aw88261.c | 261 ++++++++++++++++++++++++++++++++-----
  sound/soc/codecs/aw88261.h |   7 +-
  2 files changed, 235 insertions(+), 33 deletions(-)
 
 diff --git a/sound/soc/codecs/aw88261.c b/sound/soc/codecs/aw88261.c
-index f589683..7730be9 100644
+index ad7f93e..57fd4c1 100644
 --- a/sound/soc/codecs/aw88261.c
 +++ b/sound/soc/codecs/aw88261.c
 @@ -23,6 +23,12 @@
@@ -37,7 +37,7 @@ index f589683..7730be9 100644
  static const struct regmap_config aw88261_remap_config = {
  	.val_bits = 16,
  	.reg_bits = 8,
-@@ -513,11 +519,9 @@ static int aw88261_dev_reg_update(struct aw88261 *aw88261,
+@@ -511,11 +517,9 @@ static int aw88261_dev_reg_update(struct aw88261 *aw88261,
  	if (ret)
  		return ret;
  
@@ -48,10 +48,10 @@ index f589683..7730be9 100644
 +	/* keep min volume and mute */
  	aw88261_dev_set_volume(aw_dev, vol_desc->mute_volume);
 +	aw88261_dev_mute(aw_dev, true);
- 	if (aw_dev->chip_id == AW88263S_CHIP_ID)
- 		regmap_set_bits(aw_dev->regmap, AW88261_SYSCTRL_REG, BIT(15));
  
-@@ -758,15 +762,6 @@ static void aw88261_start(struct aw88261 *aw88261)
+ 	return ret;
+ }
+@@ -754,15 +758,6 @@ static void aw88261_start(struct aw88261 *aw88261)
  	aw88261_start_pa(aw88261);
  }
  
@@ -67,7 +67,7 @@ index f589683..7730be9 100644
  static int aw88261_set_fmt(struct snd_soc_dai *dai, unsigned int fmt)
  {
  	struct snd_soc_component *component = dai->component;
-@@ -1108,29 +1103,93 @@ static int aw88261_profile_get(struct snd_kcontrol *kcontrol,
+@@ -1104,29 +1099,93 @@ static int aw88261_profile_get(struct snd_kcontrol *kcontrol,
  	return 0;
  }
  
@@ -165,7 +165,7 @@ index f589683..7730be9 100644
  static int aw88261_volume_get(struct snd_kcontrol *kcontrol,
  				struct snd_ctl_elem_value *ucontrol)
  {
-@@ -1138,8 +1197,10 @@ static int aw88261_volume_get(struct snd_kcontrol *kcontrol,
+@@ -1134,8 +1193,10 @@ static int aw88261_volume_get(struct snd_kcontrol *kcontrol,
  	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(codec);
  	struct aw_volume_desc *vol_desc = &aw88261->aw_pa->volume_desc;
  
@@ -176,7 +176,7 @@ index f589683..7730be9 100644
  
  	return 0;
  }
-@@ -1149,24 +1210,71 @@ static int aw88261_volume_set(struct snd_kcontrol *kcontrol,
+@@ -1145,24 +1206,71 @@ static int aw88261_volume_set(struct snd_kcontrol *kcontrol,
  {
  	struct snd_soc_component *codec = snd_kcontrol_chip(kcontrol);
  	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(codec);
@@ -256,7 +256,7 @@ index f589683..7730be9 100644
  }
  
  /*
-@@ -1177,7 +1285,54 @@ static int aw88261_volume_set(struct snd_kcontrol *kcontrol,
+@@ -1173,7 +1281,54 @@ static int aw88261_volume_set(struct snd_kcontrol *kcontrol,
   */
  static const DECLARE_TLV_DB_SCALE(volume_tlv, -9000, 25, 0);
  
@@ -311,7 +311,7 @@ index f589683..7730be9 100644
  	SOC_SINGLE_EXT_TLV("PCM Playback Volume", AW88261_SYSCTRL2_REG,
  		6, AW88261_CTL_MAX_VOL, 1,
  		aw88261_volume_get, aw88261_volume_set, volume_tlv),
-@@ -1185,18 +1340,59 @@ static const struct snd_kcontrol_new aw88261_controls[] = {
+@@ -1181,18 +1336,59 @@ static const struct snd_kcontrol_new aw88261_controls[] = {
  		aw88261_profile_get, aw88261_profile_set),
  };
  
@@ -374,7 +374,7 @@ index f589683..7730be9 100644
  		break;
  	default:
  		break;
-@@ -1209,7 +1405,7 @@ static const struct snd_soc_dapm_widget aw88261_dapm_widgets[] = {
+@@ -1205,7 +1401,7 @@ static const struct snd_soc_dapm_widget aw88261_dapm_widgets[] = {
  	 /* playback */
  	SND_SOC_DAPM_AIF_IN_E("AIF_RX", "Speaker_Playback", 0, 0, 0, 0,
  					aw88261_playback_event,
@@ -383,7 +383,7 @@ index f589683..7730be9 100644
  	SND_SOC_DAPM_OUTPUT("DAC Output"),
  
  	/* capture */
-@@ -1355,7 +1551,7 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
+@@ -1351,7 +1547,7 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
  	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(component);
  	int ret;
  
@@ -392,7 +392,7 @@ index f589683..7730be9 100644
  
  	ret = aw88261_request_firmware_file(aw88261);
  	if (ret)
-@@ -1376,8 +1572,9 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
+@@ -1372,8 +1568,9 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
  
  	ret = snd_soc_add_component_controls(component, aw88261_controls,
  							ARRAY_SIZE(aw88261_controls));
