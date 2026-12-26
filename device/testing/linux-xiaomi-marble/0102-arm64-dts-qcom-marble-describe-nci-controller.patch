@@ -1,0 +1,73 @@
+From 110169e3affd30694427f67d6f31a9ccf52ca22f Mon Sep 17 00:00:00 2001
+From: Halhadus <eneshakans45@proton.me>
+Date: Sat, 26 Dec 2026 11:54:38 +0300
+Subject: [PATCH] arm64: dts: qcom: marble: describe the NFC controller
+
+Describe the controller on QUP1 SE9 with the generic NXP NCI binding,
+its enable and interrupt lines, and the 1.8 V I/O supply. Keep firmware
+download disabled and configure CLK_REQ as an input.
+
+The board connections are based on the stock description and earlier
+Marble board support by hovapia30.
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ .../boot/dts/qcom/sm7475-xiaomi-marble.dts    | 38 +++++++++++++++++++
+ 1 file changed, 38 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index 5923e2d..f9d7750 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -645,6 +645,21 @@ opp-220000000 {
+ 	};
+ };
+ 
++&i2c9 {
++	clock-frequency = <1000000>;
++	status = "okay";
++
++	nfc@28 {
++		compatible = "nxp,nxp-nci-i2c";
++		reg = <0x28>;
++		interrupts-extended = <&tlmm 46 IRQ_TYPE_LEVEL_HIGH>;
++		enable-gpios = <&tlmm 34 GPIO_ACTIVE_HIGH>;
++		pvdd-supply = <&pm8350_s10>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&nfc_irq_default &nfc_enable_default &nfc_clk_req_default>;
++	};
++};
++
+ &i2c15 {
+ 	clock-frequency = <400000>;
+ 	status = "okay";
+@@ -1547,6 +1562,29 @@ gc02m1_ep: endpoint {
+ };
+ 
+ &tlmm {
++	nfc_clk_req_default: nfc-clk-req-default-state {
++		pins = "gpio35";
++		function = "gpio";
++		bias-disable;
++		input-enable;
++	};
++
++	nfc_enable_default: nfc-enable-default-state {
++		pins = "gpio34", "gpio45";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++		output-low;
++	};
++
++	nfc_irq_default: nfc-irq-default-state {
++		pins = "gpio46";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++		input-enable;
++	};
++
+ 	cam_mclk0_default: cam-mclk0-default-state {
+ 		pins = "gpio100";
+ 		function = "cam_mclk";

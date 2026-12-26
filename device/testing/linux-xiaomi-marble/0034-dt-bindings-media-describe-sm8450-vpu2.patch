@@ -9,16 +9,16 @@ the DTS.
 
 Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
- .../bindings/media/qcom,sm8450-iris.yaml      | 106 ++++++++++++++++++
- 1 file changed, 106 insertions(+)
+ .../bindings/media/qcom,sm8450-iris.yaml      | 112 ++++++++++++++++++
+ 1 file changed, 112 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/media/qcom,sm8450-iris.yaml
 
 diff --git a/Documentation/devicetree/bindings/media/qcom,sm8450-iris.yaml b/Documentation/devicetree/bindings/media/qcom,sm8450-iris.yaml
 new file mode 100644
-index 0000000..9cec500
+index 0000000..4256a5c
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/media/qcom,sm8450-iris.yaml
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,112 @@
 +# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 +%YAML 1.2
 +---
@@ -96,9 +96,9 @@ index 0000000..9cec500
 +  opp-table:
 +    type: object
 +
-+  non-pixel:
++  secure-non-pixel:
 +    type: object
-+    description: Context bank and reserved buffers used by the VPU non-pixel firmware.
++    description: Context bank and reserved buffers used by the secure VPU non-pixel firmware.
 +    properties:
 +      iommus:
 +        maxItems: 1
@@ -116,6 +116,12 @@ index 0000000..9cec500
 +
 +required:
 +  - compatible
++  - reg
++  - interrupts
++  - clocks
++  - clock-names
++  - power-domains
++  - memory-region
 +  - power-domain-names
 +  - interconnects
 +  - interconnect-names

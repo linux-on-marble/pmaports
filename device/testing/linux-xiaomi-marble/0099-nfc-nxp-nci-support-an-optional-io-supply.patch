@@ -1,0 +1,40 @@
+From 551a4c3453249f05905cf40325d0b71a05da76fd Mon Sep 17 00:00:00 2001
+From: Halhadus <eneshakans45@proton.me>
+Date: Sat, 26 Dec 2026 12:08:40 +0300
+Subject: [PATCH] nfc: nxp-nci: enable the optional pad supply
+
+Use the pvdd supply described by the NXP NCI binding. Enable it before
+GPIO access and NCI registration, and let managed cleanup balance the
+enable after the device is unregistered. Keep missing optional supplies
+valid while propagating real regulator errors and deferred probe.
+
+Link: https://lore.kernel.org/all/20230609183639.85221-2-raymondhackley@protonmail.com/
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ drivers/nfc/nxp-nci/i2c.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/drivers/nfc/nxp-nci/i2c.c b/drivers/nfc/nxp-nci/i2c.c
+index 92ce096..b2b34f4 100644
+--- a/drivers/nfc/nxp-nci/i2c.c
++++ b/drivers/nfc/nxp-nci/i2c.c
+@@ -19,6 +19,7 @@
+ #include <linux/irq.h>
+ #include <linux/module.h>
+ #include <linux/nfc.h>
++#include <linux/regulator/consumer.h>
+ #include <linux/gpio/consumer.h>
+ #include <linux/unaligned.h>
+ 
+@@ -289,6 +290,10 @@ static int nxp_nci_i2c_probe(struct i2c_client *client)
+ 	if (!phy)
+ 		return -ENOMEM;
+ 
++	r = devm_regulator_get_enable_optional(dev, "pvdd");
++	if (r && r != -ENODEV)
++		return dev_err_probe(dev, r, "Failed to enable PVDD supply\n");
++
+ 	phy->i2c_dev = client;
+ 	i2c_set_clientdata(client, phy);
+ 

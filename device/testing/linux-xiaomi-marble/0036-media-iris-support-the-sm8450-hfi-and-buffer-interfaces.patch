@@ -1,4 +1,4 @@
-From ba71ef417a27efcce7b656651f57d39c83921133 Mon Sep 17 00:00:00 2001
+From bb1fbc626bda90cf7dc1430d0fa79ac607a56628 Mon Sep 17 00:00:00 2001
 From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
 Date: Sun, 20 Dec 2026 04:00:00 +0300
 Subject: [PATCH] media: iris: support the SM8450 HFI and buffer interfaces
@@ -6,9 +6,33 @@ Subject: [PATCH] media: iris: support the SM8450 HFI and buffer interfaces
 Provide secure ARP buffers, SM8450 firmware interfaces and codec-
 specific encoder controls.
 
+ARP context-bank isolation contributed by hovapia30.
+
 Co-developed-by: Halhadus <eneshakans45@proton.me>
 Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
+ drivers/media/platform/qcom/iris/Makefile     |   3 +-
+ drivers/media/platform/qcom/iris/iris_arp.c   | 219 ++++++++++++++++++
+ .../media/platform/qcom/iris/iris_buffer.c    |  31 ++-
+ .../media/platform/qcom/iris/iris_buffer.h    |   5 +
+ drivers/media/platform/qcom/iris/iris_core.h  |  35 +++
+ .../media/platform/qcom/iris/iris_hfi_gen2.c  |  74 ++++++
+ .../qcom/iris/iris_hfi_gen2_command.c         |  41 +++-
+ .../qcom/iris/iris_hfi_gen2_response.c        |  14 +-
+ .../platform/qcom/iris/iris_platform_common.h |   3 +
+ .../platform/qcom/iris/iris_platform_sm8450.h |  19 +-
+ .../platform/qcom/iris/iris_platform_vpu2.c   |  22 +-
+ drivers/media/platform/qcom/iris/iris_power.c |   9 +
+ drivers/media/platform/qcom/iris/iris_probe.c |  11 +-
+ .../media/platform/qcom/iris/iris_resources.c |   1 +
+ drivers/media/platform/qcom/iris/iris_utils.c |   8 +
+ drivers/media/platform/qcom/iris/iris_vdec.c  |  10 +
+ drivers/media/platform/qcom/iris/iris_venc.c  |  71 +++++-
+ .../platform/qcom/iris/iris_vpu_buffer.c      |  47 +++-
+ .../platform/qcom/iris/iris_vpu_common.c      |  12 +-
+ 19 files changed, 583 insertions(+), 52 deletions(-)
+ create mode 100644 drivers/media/platform/qcom/iris/iris_arp.c
+
 diff --git a/drivers/media/platform/qcom/iris/Makefile b/drivers/media/platform/qcom/iris/Makefile
 index 48e415c..0dd3808 100644
 --- a/drivers/media/platform/qcom/iris/Makefile
@@ -22,7 +46,7 @@ index 48e415c..0dd3808 100644
               iris_ctrls.o \
 diff --git a/drivers/media/platform/qcom/iris/iris_arp.c b/drivers/media/platform/qcom/iris/iris_arp.c
 new file mode 100644
-index 0000000..1c480b4
+index 0000000..3aa6890
 --- /dev/null
 +++ b/drivers/media/platform/qcom/iris/iris_arp.c
 @@ -0,0 +1,219 @@
@@ -80,7 +104,7 @@ index 0000000..1c480b4
 +	void *vaddr;
 +	int ret;
 +
-+	np = of_get_child_by_name(core->dev->of_node, "non-pixel");
++	np = of_get_child_by_name(core->dev->of_node, "secure-non-pixel");
 +	if (!np)
 +		return 0;
 +
@@ -91,7 +115,7 @@ index 0000000..1c480b4
 +
 +	ret = of_reserved_mem_region_to_resource(np, 0, &res);
 +	if (ret) {
-+		dev_err(core->dev, "non-pixel: no memory-region: %d\n", ret);
++		dev_err(core->dev, "secure-non-pixel: no memory-region: %d\n", ret);
 +		goto err_put_node;
 +	}
 +
@@ -129,7 +153,7 @@ index 0000000..1c480b4
 +
 +	ret = of_dma_configure(&pdev->dev, np, true);
 +	if (ret) {
-+		dev_err(core->dev, "non-pixel: dma configure failed: %d\n", ret);
++		dev_err(core->dev, "secure-non-pixel: dma configure failed: %d\n", ret);
 +		goto err_unregister;
 +	}
 +
@@ -141,7 +165,7 @@ index 0000000..1c480b4
 +
 +	ret = iommu_attach_device(domain, &pdev->dev);
 +	if (ret) {
-+		dev_err(core->dev, "non-pixel: attach failed: %d\n", ret);
++		dev_err(core->dev, "secure-non-pixel: attach failed: %d\n", ret);
 +		goto err_domain_free;
 +	}
 +
@@ -150,14 +174,14 @@ index 0000000..1c480b4
 +
 +	ret = iris_arp_assign(core, true);
 +	if (ret) {
-+		dev_err(core->dev, "non-pixel: assign to CP_NON_PIXEL failed: %d\n", ret);
++		dev_err(core->dev, "secure-non-pixel: assign to CP_NON_PIXEL failed: %d\n", ret);
 +		goto err_detach;
 +	}
 +
 +	ret = iommu_map(domain, arp->iova_top - arp->size, arp->base, arp->size,
 +			IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 +	if (ret) {
-+		dev_err(core->dev, "non-pixel: map failed: %d\n", ret);
++		dev_err(core->dev, "secure-non-pixel: map failed: %d\n", ret);
 +		goto err_reclaim;
 +	}
 +
@@ -171,7 +195,7 @@ index 0000000..1c480b4
 +err_reclaim:
 +	if (iris_arp_assign(core, false)) {
 +		/* Still owned by CP_NON_PIXEL: never hand it back */
-+		dev_err(core->dev, "non-pixel: reclaim failed, leaking carveout\n");
++		dev_err(core->dev, "secure-non-pixel: reclaim failed, leaking carveout\n");
 +	}
 +err_detach:
 +	iommu_detach_device(domain, &pdev->dev);
@@ -196,7 +220,7 @@ index 0000000..1c480b4
 +
 +	iommu_unmap(arp->domain, arp->iova_top - arp->size, arp->size);
 +	if (iris_arp_assign(core, false))
-+		dev_err(core->dev, "non-pixel: reclaim failed, leaking carveout\n");
++		dev_err(core->dev, "secure-non-pixel: reclaim failed, leaking carveout\n");
 +
 +	iommu_detach_device(arp->domain, arp->dev);
 +	iommu_domain_free(arp->domain);
@@ -840,7 +864,7 @@ index 7f89e74..d6bdc7b 100644
  
  	ret = iris_destroy_dequeued_internal_buffers(inst, V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE);
 diff --git a/drivers/media/platform/qcom/iris/iris_venc.c b/drivers/media/platform/qcom/iris/iris_venc.c
-index a945992..1dd71e1 100644
+index a945992..36ab12a 100644
 --- a/drivers/media/platform/qcom/iris/iris_venc.c
 +++ b/drivers/media/platform/qcom/iris/iris_venc.c
 @@ -14,6 +14,8 @@
@@ -898,7 +922,7 @@ index a945992..1dd71e1 100644
 +	{ 0x0300017d, HFI_PORT_BITSTREAM, HFI_PAYLOAD_U32, 0 },		/* MAINTAIN_MIN_QUALITY */
 +	{ 0x0300012d, HFI_PORT_BITSTREAM, HFI_PAYLOAD_U32, 0x19 },	/* BITRATE_BOOST */
 +	{ 0x0300012c, HFI_PORT_BITSTREAM, HFI_PAYLOAD_U32, 1 },	/* CONTENT_ADAPTIVE_CODING */
-+	{ IRIS_VPU2_PROP_BLUR_TYPES, HFI_PORT_BITSTREAM, HFI_PAYLOAD_U32_ENUM, 2 },	/* BLUR_TYPES */
++	{ IRIS_VPU2_PROP_BLUR_TYPES, HFI_PORT_BITSTREAM, HFI_PAYLOAD_U32_ENUM, 2 },
 +	{ 0x03000148, HFI_PORT_BITSTREAM, HFI_PAYLOAD_U32_ENUM, 1 },	/* QUALITY_MODE */
 +	{ 0x03000194, HFI_PORT_BITSTREAM, HFI_PAYLOAD_U32, 1 },	/* DISABLE_VUI_TIMING_INFO */
 +};

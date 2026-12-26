@@ -1,0 +1,41 @@
+From 83488645c0e8442c819fdecbfccbc03a8c642ca1 Mon Sep 17 00:00:00 2001
+From: hovapia30 <hovapia30@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 11:54:38 +0300
+Subject: [PATCH] arm64: dts: qcom: marble: connect the main camera lens
+
+Connect the GT9764 actuator on CCI0 I2C1 and link it to OV64B40.
+Use the GT9769 fallback and the existing DW9768 driver through the
+standard V4L2 lens control, without module-specific AAC tuning.
+
+Co-developed-by: Halhadus <eneshakans45@proton.me>
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index af50db6..5923e2d 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -496,6 +496,13 @@ imx355_ep: endpoint {
+ };
+ 
+ &cci0_i2c1 {
++	gt9764: camera-lens@c {
++		compatible = "giantec,gt9764", "giantec,gt9769";
++		reg = <0x0c>;
++		vin-supply = <&pm8450_l4>;
++		vdd-supply = <&pm8008j_l6>;
++	};
++
+ 	ov64b40: camera@10 {
+ 		compatible = "ovti,ov64b40";
+ 		reg = <0x10>;
+@@ -514,6 +521,7 @@ ov64b40: camera@10 {
+ 		avdd-supply = <&cam_w_avdd>;
+ 		dvdd-supply = <&cam_w_dvdd>;
+ 		dovdd-supply = <&pm8450_l4>;
++		lens-focus = <&gt9764>;
+ 
+ 		orientation = <1>;
+ 		rotation = <270>;

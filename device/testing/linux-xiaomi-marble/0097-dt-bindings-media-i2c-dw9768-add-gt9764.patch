@@ -1,0 +1,51 @@
+From: Mingxuan Guo <gmx472@qq.com>
+Date: Tue, 13 Oct 2026 18:47:18 +0800
+Subject: [PATCH v3] dt-bindings: media: i2c: dongwoon,dw9768: add Giantec GT9764
+
+The GT9764 is one of Giantec's VCM driver parts and shares the register
+model of the GT9769 already covered by this binding: the vendor's VCM
+driver application note (AN971) covers GT9764, GT9767, GT9768, GT9769,
+GT9772 and GT9778, all built around the same 10-bit DAC with the AAC
+actuator-control extensions.
+
+Document it as a specific compatible that requires the GT9769 as its
+fallback, so the existing driver binds through the GT9769 entry and no
+driver change is needed.
+
+Signed-off-by: Mingxuan Guo <gmx472@qq.com>
+Acked-by: Krzysztof Kozlowski <krzysztof.kozlowski@oss.qualcomm.com>
+---
+Changes in v3:
+- Drop the comments duplicating the compatibles, including the two that
+  were already in the file (Krzysztof Kozlowski).
+
+Changes in v2:
+- This replaces the v1 series ([PATCH 1/2] binding + [PATCH 2/2] driver):
+  use the GT9769 as a fallback compatible instead of a standalone driver
+  entry (Conor Dooley), and drop the driver patch accordingly.  This also
+  clears the Media CI warning about the compatible being undocumented.
+
+ .../devicetree/bindings/media/i2c/dongwoon,dw9768.yaml         | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/media/i2c/dongwoon,dw9768.yaml b/Documentation/devicetree/bindings/media/i2c/dongwoon,dw9768.yaml
+index a0855d3b7..23cd49428 100644
+--- a/Documentation/devicetree/bindings/media/i2c/dongwoon,dw9768.yaml
++++ b/Documentation/devicetree/bindings/media/i2c/dongwoon,dw9768.yaml
+@@ -20,9 +20,13 @@ description: |-
+ 
+ properties:
+   compatible:
+-    enum:
+-      - dongwoon,dw9768 # for DW9768 VCM
+-      - giantec,gt9769  # for GT9769 VCM
++    oneOf:
++      - enum:
++          - dongwoon,dw9768
++          - giantec,gt9769
++      - items:
++          - const: giantec,gt9764
++          - const: giantec,gt9769
+ 
+   reg:
+     maxItems: 1
