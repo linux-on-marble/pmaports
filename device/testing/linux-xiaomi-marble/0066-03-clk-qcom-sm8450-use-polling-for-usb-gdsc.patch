@@ -1,0 +1,26 @@
+From 5f2a3a1be9ea27d3dd05a922e9385806ff24b992 Mon Sep 17 00:00:00 2001
+From: Halhadus <eneshakans45@proton.me>
+Date: Sun, 27 Dec 2026 00:36:02 +0000
+Subject: [PATCH] clk: qcom: gcc-sm8450: use polling for the USB GDSC
+
+Keep POLL_CFG_GDSCR on the USB domain without enabling
+RETAIN_FF_ENABLE. UFS retains its independent retention flags.
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ drivers/clk/qcom/gcc-sm8450.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/clk/qcom/gcc-sm8450.c b/drivers/clk/qcom/gcc-sm8450.c
+index b913c22..58db6a0 100644
+--- a/drivers/clk/qcom/gcc-sm8450.c
++++ b/drivers/clk/qcom/gcc-sm8450.c
+@@ -3143,7 +3143,7 @@ static struct gdsc usb30_prim_gdsc = {
+ 		.name = "usb30_prim_gdsc",
+ 	},
+ 	.pwrsts = PWRSTS_OFF_ON,
+-	.flags = POLL_CFG_GDSCR | RETAIN_FF_ENABLE,
++	.flags = POLL_CFG_GDSCR,
+ };
+ 
+ static struct clk_regmap *gcc_sm8450_clocks[] = {

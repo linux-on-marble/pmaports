@@ -1,0 +1,54 @@
+From a22611aae14973889329b93d4976f9253a76e33d Mon Sep 17 00:00:00 2001
+From: hovapia30 <hovapia30@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 03:28:39 +0300
+Subject: [PATCH] clk: qcom: gcc-sm8450: enable parents for SM7475 UFS RCGs
+
+The SM8475 UFS RCGs can select the fixed GPLL2/GPLL3 sources, which have no other consumers and stay disabled until selected. Enable the selected parent for each RCG configuration update, and add the UFS vdd-hba-supply on both marble DTS variants to match sm8450-hdk/qrd.
+---
+ arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts | 1 +
+ drivers/clk/qcom/gcc-sm8450.c                     | 6 +++---
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index 3ad8e78..048e130 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -1429,6 +1429,7 @@
+ 	vcc-max-microamp = <1100000>;
+ 	vccq-supply = <&pm8350_l9>;
+ 	vccq-max-microamp = <1200000>;
++	vdd-hba-supply = <&pm8350_l9>;
+ };
+ 
+ &ufs_mem_phy {
+diff --git a/drivers/clk/qcom/gcc-sm8450.c b/drivers/clk/qcom/gcc-sm8450.c
+index 58a6d41..7d8a0e8 100644
+--- a/drivers/clk/qcom/gcc-sm8450.c
++++ b/drivers/clk/qcom/gcc-sm8450.c
+@@ -1076,7 +1076,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_axi_clk_src_init = {
+ 	.name = "gcc_ufs_phy_axi_clk_src",
+ 	.parent_data = sm8475_gcc_parent_data_3,
+ 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
+-	.flags = CLK_SET_RATE_PARENT,
++	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
+ 	.ops = &clk_rcg2_ops,
+ };
+ 
+@@ -1118,7 +1118,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_ice_core_clk_src_init = {
+ 	.name = "gcc_ufs_phy_ice_core_clk_src",
+ 	.parent_data = sm8475_gcc_parent_data_3,
+ 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
+-	.flags = CLK_SET_RATE_PARENT,
++	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
+ 	.ops = &clk_rcg2_ops,
+ };
+ 
+@@ -1171,7 +1171,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_unipro_core_clk_src_init = {
+ 	.name = "gcc_ufs_phy_unipro_core_clk_src",
+ 	.parent_data = sm8475_gcc_parent_data_3,
+ 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
+-	.flags = CLK_SET_RATE_PARENT,
++	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
+ 	.ops = &clk_rcg2_ops,
+ };
+ 

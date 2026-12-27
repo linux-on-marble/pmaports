@@ -1,12 +1,10 @@
 From c4f226e480b5920ea3b9bca5be5be14280e490d5 Mon Sep 17 00:00:00 2001
 From: Travis Geisinger <travis@geisinger.dev>
-Date: Sat, 19 Dec 2026 23:00:00 +0300
+Date: Tue, 17 Nov 2026 00:22:10 -0500
 Subject: [PATCH] ASoC: qcom: drive the AW88263S speakers over TDM
 
 Provide AudioReach TDM transport for the two Marble speaker amplifiers.
 
-Co-developed-by: Halhadus <eneshakans45@proton.me>
-Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
  sound/soc/codecs/aw88261.c        |  73 +++++++++++++++++--
  sound/soc/codecs/aw88261.h        |   1 +

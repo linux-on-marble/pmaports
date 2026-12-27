@@ -1,26 +1,20 @@
-From d230e3356c39ff859c43753625f9cbfe63dc549e Mon Sep 17 00:00:00 2001
+From 75eec98ce0b07276e8e88173688663b94469ced2 Mon Sep 17 00:00:00 2001
 From: hovapia30 <hovapia30@users.noreply.github.com>
 Date: Sun, 20 Dec 2026 12:40:57 +0300
 Subject: [PATCH] arm64: dts: qcom: marble: connect the front and macro cameras
 
 Connect the S5K3P9 front camera on CCI0/CSIPHY3 and the GC02M1 macro
-camera on CCI1/CSIPHY1 using Hovapia's board connections. Match the
-supply names, clock rates and link frequencies to the selected Marble
-sensor drivers. Describe the camera power domain and D-PHY interfaces.
-
-Source: https://github.com/iLtanaka/linux-marble/commit/746a5e2e37836e410310e64bdc459a78397cfa48
-Co-authored-by: dianqk <dianqk@dianqk.net>
-Co-developed-by: Halhadus <eneshakans45@proton.me>
-Signed-off-by: Halhadus <eneshakans45@proton.me>
+camera on CCI1/CSIPHY1, with their supplies, clocks and reset pins.
+Add the corresponding pinctrl states and CAMSS endpoints.
 ---
- .../boot/dts/qcom/sm7475-xiaomi-marble.dts    | 120 ++++++++++++++++++
- 1 file changed, 120 insertions(+)
+ .../boot/dts/qcom/sm7475-xiaomi-marble.dts    | 116 ++++++++++++++++++
+ 1 file changed, 116 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
-index 23c44bb..b9dd9ee 100644
+index aeced23..4267321 100644
 --- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
 +++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
-@@ -1471,3 +1471,123 @@
+@@ -1473,3 +1473,119 @@
  
  	status = "okay";
  };
@@ -30,8 +24,6 @@ index 23c44bb..b9dd9ee 100644
 +		compatible = "samsung,s5k3p9";
 +		reg = <0x10>;
 +
-+		power-domains = <&camcc TITAN_TOP_GDSC>;
-+
 +		clocks = <&camcc CAM_CC_MCLK5_CLK>;
 +		assigned-clocks = <&camcc CAM_CC_MCLK5_CLK>;
 +		assigned-clock-rates = <19200000>;
@@ -40,17 +32,17 @@ index 23c44bb..b9dd9ee 100644
 +		pinctrl-0 = <&cam_mclk5_default &cam_reset1_default>;
 +		pinctrl-names = "default";
 +
-+		avdd-supply = <&pm8008j_l7>;
-+		dvdd-supply = <&pm8008j_l1>;
-+		dovdd-supply = <&pm8450_l4>;
++		vdda-supply = <&pm8008j_l7>;
++		vddd-supply = <&pm8008j_l1>;
++		vddio-supply = <&pm8450_l4>;
 +
 +		orientation = <0>;	/* front */
-+		rotation = <90>;
++		rotation = <270>;
 +
 +		port {
 +			s5k3p9_ep: endpoint {
 +				data-lanes = <1 2 3 4>;
-+				link-frequencies = /bits/ 64 <272000000>;
++				link-frequencies = /bits/ 64 <563200000>;
 +				remote-endpoint = <&csiphy3_ep>;
 +			};
 +		};
@@ -63,11 +55,9 @@ index 23c44bb..b9dd9ee 100644
 +		compatible = "galaxycore,gc02m1";
 +		reg = <0x37>;
 +
-+		power-domains = <&camcc TITAN_TOP_GDSC>;
-+
 +		clocks = <&camcc CAM_CC_MCLK0_CLK>;
 +		assigned-clocks = <&camcc CAM_CC_MCLK0_CLK>;
-+		assigned-clock-rates = <19200000>;
++		assigned-clock-rates = <24000000>;
 +
 +		reset-gpios = <&tlmm 128 GPIO_ACTIVE_LOW>;
 +		pinctrl-0 = <&cam_mclk0_default &cam_reset3_default>;
@@ -77,7 +67,7 @@ index 23c44bb..b9dd9ee 100644
 +		dovdd-supply = <&pm8008j_l5>;
 +
 +		orientation = <1>;	/* rear */
-+		rotation = <270>;
++		rotation = <90>;
 +
 +		port {
 +			gc02m1_ep: endpoint {

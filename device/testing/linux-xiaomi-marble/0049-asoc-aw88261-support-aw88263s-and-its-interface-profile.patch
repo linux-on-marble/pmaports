@@ -8,10 +8,16 @@ driver. Deassert the optional active-low reset after DVDD is enabled and
 assert it again before power is released. Match the physical AW88263S
 compatible.
 
+The ACF contains channel-specific SYSCTRL settings. Do not force bit 15
+on AW88263S during power-down or profile loading: overwriting the
+bottom channel setting bypassed its volume and mute behavior. Preserve
+the profile value independently for each amplifier.
+
 Based on amplifier support by Tatsuki Tanaka.
 
 Co-developed-by: Halhadus <eneshakans45@proton.me>
 Signed-off-by: Halhadus <eneshakans45@proton.me>
+
 ---
  sound/soc/codecs/aw88261.c | 205 +++++++++++++++++++++++++++++--------
  sound/soc/codecs/aw88261.h |  33 ++++++

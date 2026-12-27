@@ -1,4 +1,4 @@
-From f07317a8d57f382ec505597816271dd72ffa20c7 Mon Sep 17 00:00:00 2001
+From cf7e4df5e479ab58820d57cbb949a6122cbf66ef Mon Sep 17 00:00:00 2001
 From: Nitin Rawat <nitin.rawat@oss.qualcomm.com>
 Date: Wed, 9 Sep 2026 11:09:44 +0530
 Subject: [PATCH] scsi: ufs: ufs-qcom: Enable only lane clocks in lane clock
@@ -28,6 +28,7 @@ Signed-off-by: Nitin Rawat <nitin.rawat@oss.qualcomm.com>
 Reviewed-by: Manivannan Sadhasivam <manivannan.sadhasivam@oss.qualcomm.com>
 Link: https://patch.msgid.link/20260909053944.2827968-1-nitin.rawat@oss.qualcomm.com
 Signed-off-by: Martin K. Petersen (Oracle) <mkp@kernel.org>
+(cherry picked from commit f07317a8d57f382ec505597816271dd72ffa20c7)
 ---
  drivers/ufs/host/ufs-qcom.c | 47 ++++++++++++++++++++++++++++++-------
  drivers/ufs/host/ufs-qcom.h |  5 ++--

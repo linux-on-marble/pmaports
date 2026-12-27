@@ -1,7 +1,8 @@
-From 18a47c996810eb13e03596d9aca203cc97df1bd4 Mon Sep 17 00:00:00 2001
+From 92182332c4956032d686da8b9de69101e4751519 Mon Sep 17 00:00:00 2001
 From: dianqk <dianqk@dianqk.net>
 Date: Mon, 12 Oct 2026 21:53:43 +0800
-Subject: [PATCH] scsi: ufs: qcom: Add the SM8475 turbo mode configuration
+Subject: [PATCH 103/105] scsi: ufs: qcom: Add the SM8475 turbo mode
+ configuration
 
 The SM8475 UFS core, UniPro and ICE clocks run at up to 850 MHz with
 RPMh CX at TURBO_L1, while the shared SM8450 controller runs at
@@ -31,54 +32,25 @@ link, selects the mode for the maximum frequency the clocks are scaled
 to beforehand. Map the turbo rates to HS-G4 for clock scaling.
 
 Reference: LineageOS/android_kernel_qcom_sm8450 lineage-20
-952aa00564cbb2cc788378c97e08958c4b889758, drivers/scsi/ufs/ufs-qcom.c
+952aa00564cbb2cc788378c97e08958c4b889758, drivers/ufs/host/ufs-qcom.c
 (ufs_qcom_apply_turbo_setting(), __ufs_qcom_cfg_timers(),
 ufs_qcom_set_dme_vs_core_clk_ctrl_max_freq_mode(),
 ufs_qcom_enable_hw_clk_gating()) and the cape UFS node with
 "multi-level-clk-scaling-support" and "disable-cgc".
 
-UFS clock parent enable handling contributed by hovapia30.
-
 Signed-off-by: dianqk <dianqk@dianqk.net>
----
- drivers/clk/qcom/gcc-sm8450.c |   6 +-
- drivers/ufs/host/ufs-qcom.c   | 201 +++++++++++++++++++++++++++-------
- drivers/ufs/host/ufs-qcom.h   |  10 ++
- 3 files changed, 177 insertions(+), 40 deletions(-)
 
-diff --git a/drivers/clk/qcom/gcc-sm8450.c b/drivers/clk/qcom/gcc-sm8450.c
-index 58a6d41..7d8a0e8 100644
---- a/drivers/clk/qcom/gcc-sm8450.c
-+++ b/drivers/clk/qcom/gcc-sm8450.c
-@@ -1076,7 +1076,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_axi_clk_src_init = {
- 	.name = "gcc_ufs_phy_axi_clk_src",
- 	.parent_data = sm8475_gcc_parent_data_3,
- 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
--	.flags = CLK_SET_RATE_PARENT,
-+	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
- 	.ops = &clk_rcg2_ops,
- };
- 
-@@ -1118,7 +1118,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_ice_core_clk_src_init = {
- 	.name = "gcc_ufs_phy_ice_core_clk_src",
- 	.parent_data = sm8475_gcc_parent_data_3,
- 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
--	.flags = CLK_SET_RATE_PARENT,
-+	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
- 	.ops = &clk_rcg2_ops,
- };
- 
-@@ -1171,7 +1171,7 @@ static struct clk_init_data sm8475_gcc_ufs_phy_unipro_core_clk_src_init = {
- 	.name = "gcc_ufs_phy_unipro_core_clk_src",
- 	.parent_data = sm8475_gcc_parent_data_3,
- 	.num_parents = ARRAY_SIZE(sm8475_gcc_parent_map_3),
--	.flags = CLK_SET_RATE_PARENT,
-+	.flags = CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE,
- 	.ops = &clk_rcg2_ops,
- };
- 
+Import-Patch: pkgs/linux-kernel/sm8475/asphalt/patches/local/0034-sm8475-ufs-turbo-mode.patch
+Import-SHA256: 766bb68ec4cb9bf0f0fbdbdc578f5793532975ea2a09e3efe5a887025ab5717a
+Import-Provenance: mail headers
+(cherry picked from commit 9ec9fe5f97e21c5b9793c1113f1eb05af85803e2)
+---
+ drivers/ufs/host/ufs-qcom.c | 200 +++++++++++++++++++++++++++++-------
+ drivers/ufs/host/ufs-qcom.h |  10 ++
+ 2 files changed, 173 insertions(+), 37 deletions(-)
+
 diff --git a/drivers/ufs/host/ufs-qcom.c b/drivers/ufs/host/ufs-qcom.c
-index 3f1830d..294c92d 100644
+index afa999282c4f..c55b3495cbc3 100644
 --- a/drivers/ufs/host/ufs-qcom.c
 +++ b/drivers/ufs/host/ufs-qcom.c
 @@ -672,6 +672,81 @@ static int ufs_qcom_fw_managed_hce_enable_notify(struct ufs_hba *hba,
@@ -214,25 +186,20 @@ index 3f1830d..294c92d 100644
  	if (ufshcd_readl(hba, REG_UFS_SYS1CLK_1US) != core_clk_cycles_per_us) {
  		ufshcd_writel(hba, core_clk_cycles_per_us, REG_UFS_SYS1CLK_1US);
  		/*
-@@ -747,10 +805,17 @@ static int ufs_qcom_link_startup_notify(struct ufs_hba *hba,
- 					enum ufs_notify_change_status status)
- {
- 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
-+	unsigned long core_clk_rate;
- 	int err = 0;
+@@ -751,6 +809,12 @@ static int ufs_qcom_link_startup_notify(struct ufs_hba *hba,
  
  	switch (status) {
  	case PRE_CHANGE:
 +		/* The link starts up with the clocks at their maximum frequency */
-+		core_clk_rate = ufs_qcom_core_clk_freq(hba, false, ULONG_MAX);
-+		err = ufs_qcom_set_turbo(hba, ufs_qcom_is_turbo_freq(host, core_clk_rate));
++		err = ufs_qcom_set_turbo(hba, ufs_qcom_is_turbo_freq(host,
++				ufs_qcom_core_clk_freq(hba, false, ULONG_MAX)));
 +		if (err)
 +			return err;
 +
  		if (ufs_qcom_cfg_timers(hba, false, ULONG_MAX)) {
  			dev_err(hba->dev, "%s: ufs_qcom_cfg_timers() failed\n",
  				__func__);
-@@ -1614,6 +1679,7 @@ static int ufs_qcom_init(struct ufs_hba *hba)
+@@ -1614,6 +1678,7 @@ static int ufs_qcom_init(struct ufs_hba *hba)
  
  	/* Make a two way bind between the qcom host and the hba */
  	host->hba = hba;
@@ -240,7 +207,7 @@ index 3f1830d..294c92d 100644
  	ufshcd_set_variant(hba, host);
  
  	/* Setup the optional reset control of HCI */
-@@ -1760,15 +1826,15 @@ static void ufs_qcom_fw_managed_exit(struct ufs_hba *hba)
+@@ -1760,15 +1825,15 @@ static void ufs_qcom_fw_managed_exit(struct ufs_hba *hba)
   *
   * @hba: host controller instance
   * @cycles_in_1us: No of cycles in 1us to be configured
@@ -258,7 +225,7 @@ index 3f1830d..294c92d 100644
  	u32 reg;
  	int err;
  
-@@ -1780,6 +1846,9 @@ static int ufs_qcom_set_clk_40ns_cycles(struct ufs_hba *hba,
+@@ -1780,6 +1845,9 @@ static int ufs_qcom_set_clk_40ns_cycles(struct ufs_hba *hba,
  	if (host->hw_ver.major < 4)
  		return 0;
  
@@ -268,7 +235,7 @@ index 3f1830d..294c92d 100644
  	/*
  	 * Generic formulae for cycles_in_40ns = (freq_unipro/25) is not
  	 * applicable for all frequencies. For ex: ceil(37.5 MHz/25) will
-@@ -1819,6 +1888,7 @@ static int ufs_qcom_set_clk_40ns_cycles(struct ufs_hba *hba,
+@@ -1819,6 +1887,7 @@ static int ufs_qcom_set_clk_40ns_cycles(struct ufs_hba *hba,
  		return -EINVAL;
  	}
  
@@ -276,7 +243,7 @@ index 3f1830d..294c92d 100644
  	err = ufshcd_dme_get(hba, UIC_ARG_MIB(PA_VS_CORE_CLK_40NS_CYCLES), &reg);
  	if (err)
  		return err;
-@@ -1829,46 +1899,78 @@ static int ufs_qcom_set_clk_40ns_cycles(struct ufs_hba *hba,
+@@ -1829,46 +1898,78 @@ static int ufs_qcom_set_clk_40ns_cycles(struct ufs_hba *hba,
  	return ufshcd_dme_set(hba, UIC_ARG_MIB(PA_VS_CORE_CLK_40NS_CYCLES), reg);
  }
  
@@ -365,7 +332,7 @@ index 3f1830d..294c92d 100644
  	err = ufshcd_dme_get(hba,
  			    UIC_ARG_MIB(DME_VS_CORE_CLK_CTRL),
  			    &core_clk_ctrl_reg);
-@@ -1898,13 +2000,21 @@ static int ufs_qcom_set_core_clk_ctrl(struct ufs_hba *hba, bool is_scale_up, uns
+@@ -1898,13 +1999,21 @@ static int ufs_qcom_set_core_clk_ctrl(struct ufs_hba *hba, bool is_scale_up, uns
  		return err;
  
  	/* Configure unipro core clk 40ns attribute */
@@ -388,7 +355,7 @@ index 3f1830d..294c92d 100644
  	ret = ufs_qcom_cfg_timers(hba, true, freq);
  	if (ret) {
  		dev_err(hba->dev, "%s ufs cfg timer failed\n", __func__);
-@@ -1942,8 +2052,16 @@ static int ufs_qcom_clk_scale_down_pre_change(struct ufs_hba *hba)
+@@ -1942,8 +2051,16 @@ static int ufs_qcom_clk_scale_down_pre_change(struct ufs_hba *hba)
  
  static int ufs_qcom_clk_scale_down_post_change(struct ufs_hba *hba, unsigned long freq)
  {
@@ -405,7 +372,7 @@ index 3f1830d..294c92d 100644
  	ret = ufs_qcom_cfg_timers(hba, false, freq);
  	if (ret) {
  		dev_err(hba->dev, "%s: ufs_qcom_cfg_timers() failed\n",	__func__);
-@@ -2542,6 +2660,9 @@ static u32 ufs_qcom_freq_to_gear_speed(struct ufs_hba *hba, unsigned long freq)
+@@ -2542,6 +2659,9 @@ static u32 ufs_qcom_freq_to_gear_speed(struct ufs_hba *hba, unsigned long freq)
  	case 403000000:
  		gear = UFS_HS_G5;
  		break;
@@ -415,7 +382,7 @@ index 3f1830d..294c92d 100644
  	case 300000000:
  		gear = UFS_HS_G4;
  		break;
-@@ -3043,6 +3164,11 @@ static const struct ufs_qcom_drvdata ufs_qcom_sm8450_drvdata = {
+@@ -3039,6 +3159,11 @@ static const struct ufs_qcom_drvdata ufs_qcom_sm8450_drvdata = {
  	.no_phy_retention = true,
  };
  
@@ -427,7 +394,8 @@ index 3f1830d..294c92d 100644
  static const struct ufs_qcom_drvdata ufs_qcom_sm8550_drvdata = {
  	.quirks = UFSHCD_QUIRK_BROKEN_LSDBS_CAP,
  	.no_phy_retention = true,
-@@ -3056,6 +3182,7 @@ static const struct of_device_id ufs_qcom_of_match[] __maybe_unused = {
+@@ -3051,7 +3176,8 @@ static const struct ufs_qcom_drvdata ufs_qcom_sa8255p_drvdata = {
+ static const struct of_device_id ufs_qcom_of_match[] __maybe_unused = {
  	{ .compatible = "qcom,ufshc" },
  	{ .compatible = "qcom,milos-ufshc", .data = &ufs_qcom_milos_drvdata },
  	{ .compatible = "qcom,sm8450-ufshc", .data = &ufs_qcom_sm8450_drvdata },
@@ -436,7 +404,7 @@ index 3f1830d..294c92d 100644
  	{ .compatible = "qcom,sm8650-ufshc", .data = &ufs_qcom_sm8550_drvdata },
  	{ .compatible = "qcom,sa8255p-ufshc", .data = &ufs_qcom_sa8255p_drvdata },
 diff --git a/drivers/ufs/host/ufs-qcom.h b/drivers/ufs/host/ufs-qcom.h
-index c16c2c8..6952fa1 100644
+index c16c2c860081..6952fa1f9401 100644
 --- a/drivers/ufs/host/ufs-qcom.h
 +++ b/drivers/ufs/host/ufs-qcom.h
 @@ -27,6 +27,7 @@

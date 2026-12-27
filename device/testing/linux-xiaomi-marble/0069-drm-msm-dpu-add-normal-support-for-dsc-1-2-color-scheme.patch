@@ -1,7 +1,11 @@
 From 4da726edbf82d42f6b37c1c579859afa5863db52 Mon Sep 17 00:00:00 2001
 From: Nazar Kompanets <xlie7669@gmail.com>
-Date: Tue, 8 Sep 2026 21:00:26 +0300
-Subject: [PATCH] drm/msm/dpu/ add normal support for DSC 1.2 color scheme
+Date: Tue, 08 Sep 2026 21:00:26 +0300
+Subject: [PATCH] drm/msm/dsi: select rate-control parameters for DSC 1.2
+
+Select the DSC 1.2 rate-control table for native 4:2:2, native 4:2:0
+and RGB 4:4:4 streams according to the negotiated DSC configuration.
+Keep the pre-SCR table for DSC 1.1 streams.
 
 ---
  drivers/gpu/drm/msm/dsi/dsi_host.c | 17 ++++++++++++++---

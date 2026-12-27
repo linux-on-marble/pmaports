@@ -1,7 +1,7 @@
 From f5c6992ba4118cfcd6df51186419542f5335ede0 Mon Sep 17 00:00:00 2001
 From: Andrey Karelin <a.karelin@ideco.ru>
 Date: Fri, 16 Oct 2026 19:33:36 +0500
-Subject: [PATCH 2/2] ASoC: codecs: wcd-common: propagate sdw_write() error from
+Subject: [PATCH] ASoC: codecs: wcd-common: propagate sdw_write() error from
  bus_config
 
 wcd_bus_config() programs the clock divider for the next bank via
@@ -25,6 +25,11 @@ Fixes: be2af391cea0 ("ASoC: codecs: Add WCD939x Soundwire devices driver")
 Signed-off-by: Andrey Karelin <a.karelin@ideco.ru>
 Link: https://lore.kernel.org/r/20261016143341.417876-3-a.karelin@ideco.ru
 
+[ from patchwork.kernel.org series 1187453 (patch 14895192, 2 of 2); not applied upstream yet ]
+[ patch 1/2 of the series (wsa881x) is not taken: no WSA881x on this board ]
+[ upstream author: Andrey Karelin <a.karelin@ideco.ru>; picked for the iceland kernel q89s ]
+Signed-off-by: mzak <mzak.amin@gmail.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  sound/soc/codecs/wcd-common.c | 4 +---
  1 file changed, 1 insertion(+), 3 deletions(-)

@@ -1,6 +1,6 @@
 From e5684c13bfc37b1f3a058f6b8a6c14c54567835d Mon Sep 17 00:00:00 2001
 From: dianqk <dianqk@dianqk.net>
-Date: Mon, 2 Nov 2026 08:04:30 +0800
+Date: Mon, 02 Nov 2026 08:04:30 +0800
 Subject: [PATCH] media: i2c: add a Samsung S5K3P9 driver
 
 Add a driver for the Samsung S5K3P9 16 MP sensor with one fixed mode:
@@ -32,8 +32,7 @@ The chip ID
 (0x0000 = 0x3109) is checked again at stream start, with one retry.
 
 Signed-off-by: dianqk <dianqk@dianqk.net>
-Co-developed-by: Halhadus <eneshakans45@proton.me>
-Signed-off-by: Halhadus <eneshakans45@proton.me>
+
 ---
  drivers/media/i2c/Kconfig  |   12 +
  drivers/media/i2c/Makefile |    1 +

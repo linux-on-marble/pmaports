@@ -1,13 +1,11 @@
 From 13f0c6daccce2ab7109d0a5046fb9cc3d124197f Mon Sep 17 00:00:00 2001
 From: Doctor Logix <doctor.logix@gmail.com>
-Date: Sun, 20 Dec 2026 04:00:00 +0300
+Date: Wed, 11 Nov 2026 17:08:57 +0100
 Subject: [PATCH] drm/msm/dsi: program the DSC 1.2 rate-control parameters
 
 Select DSC 1.2 rate-control parameters and derive the initial offset
 from the slice height.
 
-Co-developed-by: Halhadus <eneshakans45@proton.me>
-Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
 diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
 index 4825afa..ebef3ef 100644

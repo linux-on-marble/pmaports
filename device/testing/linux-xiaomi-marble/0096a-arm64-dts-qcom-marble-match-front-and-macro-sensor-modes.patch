@@ -1,0 +1,73 @@
+From 374e101ffc6903e5cbeabf2b72b5c811149cf17d Mon Sep 17 00:00:00 2001
+From: dianqk <dianqk@dianqk.net>
+Date: Mon, 2 Nov 2026 07:54:37 +0800
+Subject: [PATCH] arm64: dts: qcom: marble: match front and macro sensor modes
+
+Match the front and macro camera nodes to their sensor drivers.
+Use the analog, core and I/O supply names expected by S5K3P9,
+a 19.2 MHz GC02M1 input clock, the 272 MHz S5K3P9 link frequency,
+and V4L2 camera rotations. Describe the camera power domains.
+
+Signed-off-by: dianqk <dianqk@dianqk.net>
+---
+ .../boot/dts/qcom/sm7475-xiaomi-marble.dts     | 18 +++++++++++-------
+ 1 file changed, 11 insertions(+), 7 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index 4267321..af50db6 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -1479,6 +1479,8 @@
+ 		compatible = "samsung,s5k3p9";
+ 		reg = <0x10>;
+ 
++		power-domains = <&camcc TITAN_TOP_GDSC>;
++
+ 		clocks = <&camcc CAM_CC_MCLK5_CLK>;
+ 		assigned-clocks = <&camcc CAM_CC_MCLK5_CLK>;
+ 		assigned-clock-rates = <19200000>;
+@@ -1487,17 +1489,17 @@
+ 		pinctrl-0 = <&cam_mclk5_default &cam_reset1_default>;
+ 		pinctrl-names = "default";
+ 
+-		vdda-supply = <&pm8008j_l7>;
+-		vddd-supply = <&pm8008j_l1>;
+-		vddio-supply = <&pm8450_l4>;
++		avdd-supply = <&pm8008j_l7>;
++		dvdd-supply = <&pm8008j_l1>;
++		dovdd-supply = <&pm8450_l4>;
+ 
+ 		orientation = <0>;	/* front */
+-		rotation = <270>;
++		rotation = <90>;
+ 
+ 		port {
+ 			s5k3p9_ep: endpoint {
+ 				data-lanes = <1 2 3 4>;
+-				link-frequencies = /bits/ 64 <563200000>;
++				link-frequencies = /bits/ 64 <272000000>;
+ 				remote-endpoint = <&csiphy3_ep>;
+ 			};
+ 		};
+@@ -1510,9 +1512,11 @@
+ 		compatible = "galaxycore,gc02m1";
+ 		reg = <0x37>;
+ 
++		power-domains = <&camcc TITAN_TOP_GDSC>;
++
+ 		clocks = <&camcc CAM_CC_MCLK0_CLK>;
+ 		assigned-clocks = <&camcc CAM_CC_MCLK0_CLK>;
+-		assigned-clock-rates = <24000000>;
++		assigned-clock-rates = <19200000>;
+ 
+ 		reset-gpios = <&tlmm 128 GPIO_ACTIVE_LOW>;
+ 		pinctrl-0 = <&cam_mclk0_default &cam_reset3_default>;
+@@ -1522,7 +1526,7 @@
+ 		dovdd-supply = <&pm8008j_l5>;
+ 
+ 		orientation = <1>;	/* rear */
+-		rotation = <90>;
++		rotation = <270>;
+ 
+ 		port {
+ 			gc02m1_ep: endpoint {

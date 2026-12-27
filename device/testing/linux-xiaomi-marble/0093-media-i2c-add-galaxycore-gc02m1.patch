@@ -1,6 +1,6 @@
 From 2ffe44c50a468ad6d2716ce30a291e95f5337338 Mon Sep 17 00:00:00 2001
 From: dianqk <dianqk@dianqk.net>
-Date: Mon, 2 Nov 2026 08:04:29 +0800
+Date: Mon, 02 Nov 2026 08:04:29 +0800
 Subject: [PATCH] media: i2c: add a GalaxyCore GC02M1 driver
 
 Add a driver for the GalaxyCore GC02M1 2 MP sensor with one fixed mode:
@@ -26,8 +26,7 @@ The chip ID
 (0xf0/0xf1 = 0x02e0) is checked again at stream start, with one retry.
 
 Signed-off-by: dianqk <dianqk@dianqk.net>
-Co-developed-by: Halhadus <eneshakans45@proton.me>
-Signed-off-by: Halhadus <eneshakans45@proton.me>
+
 ---
  drivers/media/i2c/Kconfig  |  12 +
  drivers/media/i2c/Makefile |   1 +

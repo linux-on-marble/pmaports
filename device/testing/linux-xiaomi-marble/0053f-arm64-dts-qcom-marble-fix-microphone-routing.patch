@@ -1,0 +1,41 @@
+From d6fefbbdfd16590699e9d1d83dd3b4fe3afa67f5 Mon Sep 17 00:00:00 2001
+From: GhfunNiHe <131235947+GhfunNiHe@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 12:41:46 +0800
+Subject: [PATCH] arm64: dts: qcom: marble: fix WCD938x microphone routing
+
+Route AMIC5 to MIC BIAS4, connect ADC3/ADC4 to TX SWR_INPUT4/5,
+and assign separate TX SoundWire ports to the analog ADCs.
+
+Signed-off-by: GhfunNiHe <131235947+GhfunNiHe@users.noreply.github.com>
+---
+ arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index 84bd8a1..a4bdced 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -1090,11 +1090,11 @@
+ 			"AMIC2", "MIC BIAS2",
+ 			"AMIC3", "MIC BIAS3",
+ 			"AMIC4", "MIC BIAS3",
+-			"AMIC5", "MIC BIAS3",
++			"AMIC5", "MIC BIAS4",
+ 			"TX SWR_INPUT0", "ADC1_OUTPUT",
+ 			"TX SWR_INPUT1", "ADC2_OUTPUT",
+-			"TX SWR_INPUT0", "ADC3_OUTPUT",
+-			"TX SWR_INPUT1", "ADC4_OUTPUT";
++			"TX SWR_INPUT4", "ADC3_OUTPUT",
++			"TX SWR_INPUT5", "ADC4_OUTPUT";
+ 
+ 	wcd-playback-dai-link {
+ 		link-name = "WCD Playback";
+@@ -1202,7 +1202,7 @@
+ 	wcd_tx: codec@0,3 {
+ 		compatible = "sdw20217010d00";
+ 		reg = <0 3>;
+-		qcom,tx-port-mapping = <1 1 2 3>;
++		qcom,tx-port-mapping = <1 2 2 3>;
+ 	};
+ };
+ 

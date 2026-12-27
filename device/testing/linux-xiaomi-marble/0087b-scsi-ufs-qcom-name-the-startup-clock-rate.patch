@@ -1,0 +1,34 @@
+From 870d5c4792b7f4cd13e481e46557d2d6037dd7c4 Mon Sep 17 00:00:00 2001
+From: Halhadus <eneshakans45@proton.me>
+Date: Sun, 27 Dec 2026 00:36:02 +0000
+Subject: [PATCH] scsi: ufs: qcom: name the link startup core-clock rate
+
+Store the core clock rate in a local variable before selecting the
+turbo configuration during link startup.
+
+Signed-off-by: Halhadus <eneshakans45@proton.me>
+---
+ drivers/ufs/host/ufs-qcom.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/ufs/host/ufs-qcom.c b/drivers/ufs/host/ufs-qcom.c
+index 42d2569..294c92d 100644
+--- a/drivers/ufs/host/ufs-qcom.c
++++ b/drivers/ufs/host/ufs-qcom.c
+@@ -805,13 +805,14 @@ static int ufs_qcom_link_startup_notify(struct ufs_hba *hba,
+ 					enum ufs_notify_change_status status)
+ {
+ 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
++	unsigned long core_clk_rate;
+ 	int err = 0;
+ 
+ 	switch (status) {
+ 	case PRE_CHANGE:
+ 		/* The link starts up with the clocks at their maximum frequency */
+-		err = ufs_qcom_set_turbo(hba, ufs_qcom_is_turbo_freq(host,
+-				ufs_qcom_core_clk_freq(hba, false, ULONG_MAX)));
++		core_clk_rate = ufs_qcom_core_clk_freq(hba, false, ULONG_MAX);
++		err = ufs_qcom_set_turbo(hba, ufs_qcom_is_turbo_freq(host, core_clk_rate));
+ 		if (err)
+ 			return err;
+ 

@@ -1,0 +1,28 @@
+From 17e78873cacb95e0099b3a0271a5c264c041da65 Mon Sep 17 00:00:00 2001
+From: hovapia30 <hovapia30@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 18:53:53 +0300
+Subject: [PATCH] arm64: dts: qcom: sm8475-xiaomi-marble: disable the absent
+ PM8008I
+
+Marble has no PM8008I: nothing answers at I2C address 0x8 and the stock DT disables pm8008i@8/pm8008i@9. Keep the PM8008I node disabled so its regulator cell does not fail probing with -ENXIO while PM8008J continues to provide the camera supplies.
+
+Reference-Repo: https://github.com/tgiraud2007/android_kernel_xiaomi_sm8450-devicetrees-6.6
+Reference-Branch: seventeen-qpr2
+Reference-Commit: 2f4a275bc86b8a0cf2904c7b75cfe248508f592d
+Reference-Path: qcom/marble-sm7475-pm8008-overlay.dts
+---
+ arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index 8c9ece4..84bd8a1 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -684,6 +684,7 @@
+ 	pm8008_i: pmic@8 {
+ 		compatible = "qcom,pm8008";
+ 		reg = <0x8>;
++		status = "disabled";
+ 
+ 		reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;
+ 		pinctrl-names = "default";

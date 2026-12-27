@@ -1,8 +1,8 @@
-From 2e36daf26c2b144c1a9ea01e69c203006a9fd385 Mon Sep 17 00:00:00 2001
+From 1f64d85aec06a9fd83eb8f58776665e5efb83b1d Mon Sep 17 00:00:00 2001
 From: dianqk <dianqk@dianqk.net>
 Date: Mon, 12 Oct 2026 20:20:25 +0800
-Subject: [PATCH] phy: qcom: qmp-ufs: program the full SM8475 init sequence for
- every gear
+Subject: [PATCH 100/105] phy: qcom: qmp-ufs: program the full SM8475 init
+ sequence for every gear
 
 The SM8475 configuration keeps the PLL VCO/charge-pump values, the
 MODE1 PLL settings, TX FR_DCC_CTRL, RX VGA_CAL_MAN_VAL and the PCS
@@ -36,12 +36,6 @@ Import-Patch: pkgs/linux-kernel/sm8475/asphalt/patches/local/0032-sm8475-ufs-phy
 Import-SHA256: 6caab5ffff057a36942e740c1aff4bcd63d51820bd8e228c51771671e79cedb5
 Import-Provenance: mail headers
 (cherry picked from commit fe4a7212d138d810b89cc5d92e10a835908f2ed0)
-
-Import-Patch: pkgs/linux-kernel/sm7475/marble/patches/local/0085-phy-qcom-qmp-ufs-program-the-full-SM8475-init-sequen.patch
-Import-SHA256: 539f8023e1fdc39029c36f5cdff80ab791b6180df2814ed900b20710e8e92d0a
-Import-Provenance: original mail author
-Source: https://github.com/dianqk/nixos-android-devices/blob/17f4a785e2737d4635d2bf55369e519a635bde49/pkgs/linux-kernel/sm7475/marble/patches/local/0085-phy-qcom-qmp-ufs-program-the-full-SM8475-init-sequen.patch
-Signed-off-by: GhfunNiHe <131235947+GhfunNiHe@users.noreply.github.com>
 ---
  drivers/phy/qualcomm/phy-qcom-qmp-ufs.c | 63 +++++++++++++++----------
  1 file changed, 39 insertions(+), 24 deletions(-)

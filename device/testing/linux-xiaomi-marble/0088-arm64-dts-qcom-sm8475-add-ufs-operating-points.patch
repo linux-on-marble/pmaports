@@ -1,15 +1,17 @@
-From b4bd452acf94a03f907b708b631d3b11fb0a3003 Mon Sep 17 00:00:00 2001
+From 1e332b15e50bdac3f177bd1322d991ec28b05f10 Mon Sep 17 00:00:00 2001
 From: dianqk <dianqk@dianqk.net>
 Date: Mon, 12 Oct 2026 21:54:21 +0800
-Subject: [PATCH] arm64: dts: qcom: sm8475: describe UFS operating points with
- CX levels
+Subject: [PATCH 104/105] arm64: dts: qcom: sm8475: describe UFS operating
+ points with CX levels
 
 The SM8475 UFS host used the legacy freq-table-hz property, which scales
 the core and UniPro clocks without any RPMh CX performance vote. Once
 fw_devlink sync_state() releases the boot-time votes, CX can sit at
 LOW_SVS while the UFS clocks run at a rate that needs a higher corner.
 
-Switch to an OPP table, including the node-level NOM vote. Like Qualcomm's downstream cape
+Switch to an OPP table, following upstream commit 2f7be4caacd2
+("arm64: dts: qcom: sm8550: Switch UFS from opp-table-hz to opp-v2"),
+including the node-level NOM vote. Like Qualcomm's downstream cape
 device tree (freq-table 75/850 MHz with multi-level clock scaling),
 describe two operating points: 75 MHz at LOW_SVS, which ufs-qcom maps
 to HS-G1, and 850 MHz at TURBO_L1, mapped to HS-G4. The downstream GCC
@@ -22,6 +24,8 @@ these two points the link never runs HS-G4 without it. Downstream also
 drops from 850 MHz to 300 MHz/NOM at HS-G4 while the controller is less
 than half busy; that level is not described.
 
+No equivalent SM8450 or SM8475 patch was found upstream or on the lists.
+
 Reference: LineageOS/android_kernel_qcom_sm8450 lineage-20
 952aa00564cbb2cc788378c97e08958c4b889758, drivers/clk/qcom/gcc-waipio.c
 (gcc_cape_fixup(), rate_max per VDD level) and the Lenovo TB320FC stock
@@ -29,6 +33,10 @@ device tree (ufshc@1d84000).
 
 Signed-off-by: dianqk <dianqk@dianqk.net>
 
+Import-Patch: pkgs/linux-kernel/sm8475/asphalt/patches/local/0035-sm8475-ufs-opp-table.patch
+Import-SHA256: e6b39a7bef1cea6adb86a6ee82f95d3b9c142d322acb3ec705052c8d1970f90f
+Import-Provenance: mail headers
+(cherry picked from commit 66e218285172f08d3a2425a31f543ef26edfe10f)
 
 Conflict resolution for Marble: the Marble sm8475.dtsi (linux-marble
 "arm64: dts: qcom: Add SM8475 device tree") overrides freq-table-hz with

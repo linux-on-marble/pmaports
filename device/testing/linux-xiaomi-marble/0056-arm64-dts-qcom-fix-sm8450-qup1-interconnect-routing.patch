@@ -1,14 +1,14 @@
 From 3da49b89eb1ef13c5ef8a53915cb8d325233b15a Mon Sep 17 00:00:00 2001
 From: GhfunNiHe <131235947+GhfunNiHe@users.noreply.github.com>
-Date: Sun, 20 Dec 2026 16:35:29 +0300
+Date: Fri, 27 Nov 2026 19:27:34 +0800
 Subject: [PATCH] arm64: dts: qcom: fix SM8450 QUP1 interconnect routing
 
 Route QUP1 serial engines and GPI DMA through the aggregation interconnect
 used by the SM8450 QUP1 block.
 
 Signed-off-by: GhfunNiHe <131235947+GhfunNiHe@users.noreply.github.com>
-Co-developed-by: Halhadus <eneshakans45@proton.me>
-Signed-off-by: Halhadus <eneshakans45@proton.me>
+Link: https://github.com/MiCode/kernel_devicetree/blob/marble-s-oss/qcom/waipio-qupv3.dtsi
+
 ---
  arch/arm64/boot/dts/qcom/sm8450.dtsi | 56 ++++++++++++++--------------
  1 file changed, 28 insertions(+), 28 deletions(-)

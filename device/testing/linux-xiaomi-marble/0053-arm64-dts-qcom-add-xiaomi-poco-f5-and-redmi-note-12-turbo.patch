@@ -1,27 +1,24 @@
-From 8c0b1af8c5560ae2c62199cb587a6f06809a1ee3 Mon Sep 17 00:00:00 2001
+From 4ed514c125500f7339c337a915968ebd6137f11b Mon Sep 17 00:00:00 2001
 From: Tatsuki Tanaka <tatsuki@tanakatatsuki.dev>
 Date: Sun, 20 Dec 2026 22:19:03 +0300
 Subject: [PATCH] arm64: dts: qcom: Add Xiaomi POCO F5 and Redmi Note 12 Turbo
 
-Describe the Marble board and its enabled peripherals, including USB-C,
-cameras, flash, PMIC temperature inputs and WCD9385 headset playback.
-
-RTC, USB-C, camera-reset and flash support includes contributions from
-dianqk, GhfunNiHe and hovapia30.
+Describe the Marble board and its display, touchscreen, audio,
+camera, storage, wireless and power resources.
 
 Co-developed-by: Halhadus <eneshakans45@proton.me>
 Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
- .../boot/dts/qcom/sm7475-xiaomi-marble.dts    | 1471 +++++++++++++++++
- 1 file changed, 1471 insertions(+)
+ .../boot/dts/qcom/sm7475-xiaomi-marble.dts    | 1428 +++++++++++++++++
+ 1 file changed, 1428 insertions(+)
  create mode 100644 arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
 
 diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
 new file mode 100644
-index 0000000..048e130
+index 0000000..fa3d244
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
-@@ -0,0 +1,1471 @@
+@@ -0,0 +1,1428 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Xiaomi POCO F5 / Redmi Note 12 Turbo. */
 +/dts-v1/;
@@ -134,26 +131,6 @@ index 0000000..048e130
 +		compatible = "qcom,sm8475-pmic-glink", "qcom,sm8450-pmic-glink", "qcom,pmic-glink";
 +		#address-cells = <1>;
 +		#size-cells = <0>;
-+
-+		connector@0 {
-+			compatible = "usb-c-connector";
-+			reg = <0>;
-+			power-role = "dual";
-+			data-role = "dual";
-+
-+			ports {
-+				#address-cells = <1>;
-+				#size-cells = <0>;
-+
-+				port@0 {
-+					reg = <0>;
-+
-+					pmic_glink_hs_in: endpoint {
-+						remote-endpoint = <&usb_1_dwc3_hs>;
-+					};
-+				};
-+			};
-+		};
 +	};
 +
 +	cam_w_avdd: regulator-cam-w-avdd {
@@ -708,7 +685,6 @@ index 0000000..048e130
 +	pm8008_i: pmic@8 {
 +		compatible = "qcom,pm8008";
 +		reg = <0x8>;
-+		status = "disabled";
 +
 +		reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;
 +		pinctrl-names = "default";
@@ -823,7 +799,7 @@ index 0000000..048e130
 +
 +	status = "okay";
 +
-+	secure-non-pixel {
++	non-pixel {
 +		iommus = <&apps_smmu 0x2184 0x400>;
 +		memory-region = <&iris_arp_mem>;
 +		qcom,iommu-vmid = <0xb>;
@@ -911,19 +887,6 @@ index 0000000..048e130
 +	status = "okay";
 +};
 +
-+&pm8350c_flash {
-+	status = "okay";
-+
-+	led-0 {
-+		function = LED_FUNCTION_FLASH;
-+		color = <LED_COLOR_ID_WHITE>;
-+		led-sources = <1>, <4>;
-+		led-max-microamp = <500000>;
-+		flash-max-microamp = <1500000>;
-+		flash-max-timeout-us = <1280000>;
-+	};
-+};
-+
 +&pm8350c_gpios {
 +	eusb2_reset_ctrl_default: eusb2-reset-ctrl-default-state {
 +		pins = "gpio7";
@@ -934,10 +897,6 @@ index 0000000..048e130
 +		power-source = <1>;
 +		qcom,drive-strength = <PMIC_GPIO_STRENGTH_MED>;
 +	};
-+};
-+
-+&pmk8350_rtc {
-+	status = "okay";
 +};
 +
 +&pmk8350_vadc {
@@ -1114,11 +1073,11 @@ index 0000000..048e130
 +			"AMIC2", "MIC BIAS2",
 +			"AMIC3", "MIC BIAS3",
 +			"AMIC4", "MIC BIAS3",
-+			"AMIC5", "MIC BIAS4",
++			"AMIC5", "MIC BIAS3",
 +			"TX SWR_INPUT0", "ADC1_OUTPUT",
 +			"TX SWR_INPUT1", "ADC2_OUTPUT",
-+			"TX SWR_INPUT4", "ADC3_OUTPUT",
-+			"TX SWR_INPUT5", "ADC4_OUTPUT";
++			"TX SWR_INPUT0", "ADC3_OUTPUT",
++			"TX SWR_INPUT1", "ADC4_OUTPUT";
 +
 +	wcd-playback-dai-link {
 +		link-name = "WCD Playback";
@@ -1226,7 +1185,7 @@ index 0000000..048e130
 +	wcd_tx: codec@0,3 {
 +		compatible = "sdw20217010d00";
 +		reg = <0 3>;
-+		qcom,tx-port-mapping = <1 2 2 3>;
++		qcom,tx-port-mapping = <1 1 2 3>;
 +	};
 +};
 +
@@ -1377,6 +1336,7 @@ index 0000000..048e130
 +		function = "gpio";
 +		drive-strength = <2>;
 +		bias-disable;
++		output-high;
 +	};
 +
 +	cam_mclk2_default: cam-mclk2-default-state {
@@ -1453,7 +1413,6 @@ index 0000000..048e130
 +	vcc-max-microamp = <1100000>;
 +	vccq-supply = <&pm8350_l9>;
 +	vccq-max-microamp = <1200000>;
-+	vdd-hba-supply = <&pm8350_l9>;
 +};
 +
 +&ufs_mem_phy {
@@ -1467,17 +1426,12 @@ index 0000000..048e130
 +&usb_1 {
 +	qcom,select-utmi-as-pipe-clk;
 +
-+	dr_mode = "otg";
-+	role-switch-default-mode = "peripheral";
++	dr_mode = "peripheral";
 +	maximum-speed = "high-speed";
 +	phys = <&usb_1_hsphy>;
 +	phy-names = "usb2-phy";
 +
 +	status = "okay";
-+};
-+
-+&usb_1_dwc3_hs {
-+	remote-endpoint = <&pmic_glink_hs_in>;
 +};
 +
 +&usb_1_hsphy {

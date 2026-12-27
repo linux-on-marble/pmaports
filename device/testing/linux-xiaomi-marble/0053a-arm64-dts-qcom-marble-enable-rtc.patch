@@ -1,0 +1,30 @@
+From 859c9406d2583a0480d163a30769d326ab2a16a5 Mon Sep 17 00:00:00 2001
+From: dianqk <dianqk@dianqk.net>
+Date: Sun, 25 Oct 2026 21:40:07 +0800
+Subject: [PATCH] arm64: dts: qcom: sm8475-xiaomi-marble: enable the PMK8350
+ RTC
+
+Enable the PMK8350 RTC alarm for wakeup. Firmware owns time setting;
+allow-set-time is not enabled.
+
+Signed-off-by: dianqk <dianqk@dianqk.net>
+Signed-off-by: GhfunNiHe <131235947+GhfunNiHe@users.noreply.github.com>
+---
+ arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index fa3d244..d790a3c 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -878,6 +878,10 @@
+ 	};
+ };
+ 
++&pmk8350_rtc {
++	status = "okay";
++};
++
+ &pmk8350_vadc {
+ 	channel@3 {
+ 		reg = <PMK8350_ADC7_DIE_TEMP>;

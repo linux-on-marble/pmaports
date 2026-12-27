@@ -1,13 +1,11 @@
 From 857cf312a8ea41612a3ee0bc7deb402bf2f50e85 Mon Sep 17 00:00:00 2001
 From: Simayon <simayonthampi@gmail.com>
-Date: Sun, 20 Dec 2026 16:53:25 +0300
+Date: Tue, 17 Nov 2026 08:16:43 +0530
 Subject: [PATCH] dt-bindings: display: msm: Allow the SM8475 DSI PHY
 
 The SM8475 display subsystem uses a revision 4.3.2 PHY. Allow its
 4 nm compatible in the MDSS child constraints.
 
-Co-developed-by: Halhadus <eneshakans45@proton.me>
-Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
  .../devicetree/bindings/display/msm/qcom,sm8450-mdss.yaml     | 4 +++-
  1 file changed, 3 insertions(+), 1 deletion(-)

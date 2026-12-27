@@ -1,0 +1,36 @@
+From 37e749e331602c59570be225d7e6550600cdd74d Mon Sep 17 00:00:00 2001
+From: hovapia30 <hovapia30@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 01:34:22 +0300
+Subject: [PATCH] arm64: dts: qcom: sm8475-xiaomi-marble: enable rear flash LED
+
+Describe the PM8350C flash LED package with channels 1 and 4 ganged
+together, matching the rear white flash LED.
+Signed-off-by: hovapia30 <hovapia30@users.noreply.github.com>
+---
+ arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+index d790a3c..eedc6c4 100644
+--- a/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
++++ b/arch/arm64/boot/dts/qcom/sm7475-xiaomi-marble.dts
+@@ -866,6 +866,19 @@
+ 	status = "okay";
+ };
+ 
++&pm8350c_flash {
++	status = "okay";
++
++	led-0 {
++		function = LED_FUNCTION_FLASH;
++		color = <LED_COLOR_ID_WHITE>;
++		led-sources = <1>, <4>;
++		led-max-microamp = <500000>;
++		flash-max-microamp = <1500000>;
++		flash-max-timeout-us = <1280000>;
++	};
++};
++
+ &pm8350c_gpios {
+ 	eusb2_reset_ctrl_default: eusb2-reset-ctrl-default-state {
+ 		pins = "gpio7";
