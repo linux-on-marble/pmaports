@@ -6,16 +6,16 @@ Subject: [PATCH] ASoC: qcom: drive the AW88263S speakers over TDM
 Provide AudioReach TDM transport for the two Marble speaker amplifiers.
 
 ---
- sound/soc/codecs/aw88261.c        |  73 +++++++++++++++++--
+ sound/soc/codecs/aw88261.c        |  73 ++++++++++++++++++++++--
  sound/soc/codecs/aw88261.h        |   1 +
- sound/soc/qcom/qdsp6/audioreach.c | 116 +++++++++++++++++++++++++++++-
- sound/soc/qcom/qdsp6/audioreach.h |  26 +++++++
- sound/soc/qcom/qdsp6/topology.c   |  47 ++++--------
- sound/soc/qcom/sc8280xp.c         |  36 +++++++++-
+ sound/soc/qcom/qdsp6/audioreach.c | 116 +++++++++++++++++++++++++++++++++++++-
+ sound/soc/qcom/qdsp6/audioreach.h |  26 +++++++++
+ sound/soc/qcom/qdsp6/topology.c   |  47 +++++----------
+ sound/soc/qcom/sc8280xp.c         |  36 +++++++++++-
  6 files changed, 257 insertions(+), 42 deletions(-)
 
 diff --git a/sound/soc/codecs/aw88261.c b/sound/soc/codecs/aw88261.c
-index b8d0653..2cc161e 100644
+index e14df93..fe157c9 100644
 --- a/sound/soc/codecs/aw88261.c
 +++ b/sound/soc/codecs/aw88261.c
 @@ -14,6 +14,7 @@
@@ -102,7 +102,7 @@ index b8d0653..2cc161e 100644
  };
  
  static struct snd_soc_dai_driver aw88261_dai[] = {
-@@ -1036,13 +1088,12 @@ static int aw88261_playback_event(struct snd_soc_dapm_widget *w,
+@@ -1065,13 +1117,12 @@ static int aw88261_playback_event(struct snd_soc_dapm_widget *w,
  	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
  	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(component);
  
@@ -120,7 +120,7 @@ index b8d0653..2cc161e 100644
  		break;
  	default:
  		break;
-@@ -1055,7 +1106,7 @@ static const struct snd_soc_dapm_widget aw88261_dapm_widgets[] = {
+@@ -1084,7 +1135,7 @@ static const struct snd_soc_dapm_widget aw88261_dapm_widgets[] = {
  	 /* playback */
  	SND_SOC_DAPM_AIF_IN_E("AIF_RX", "Speaker_Playback", 0, 0, 0, 0,
  					aw88261_playback_event,
@@ -129,7 +129,7 @@ index b8d0653..2cc161e 100644
  	SND_SOC_DAPM_OUTPUT("DAC Output"),
  
  	/* capture */
-@@ -1199,6 +1250,8 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
+@@ -1229,6 +1280,8 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
  	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(component);
  	int ret;
  
@@ -138,7 +138,7 @@ index b8d0653..2cc161e 100644
  	ret = aw88261_request_firmware_file(aw88261);
  	if (ret)
  		return dev_err_probe(aw88261->aw_pa->dev, ret,
-@@ -1222,8 +1275,16 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
+@@ -1252,8 +1305,16 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
  	return ret;
  }
  
@@ -168,7 +168,7 @@ index f16f9f8..bb4a002 100644
  	struct regmap *regmap;
  	struct aw_container *aw_cfg;
 diff --git a/sound/soc/qcom/qdsp6/audioreach.c b/sound/soc/qcom/qdsp6/audioreach.c
-index b9fc584..cbb226c 100644
+index b682a6a..29ea6c8 100644
 --- a/sound/soc/qcom/qdsp6/audioreach.c
 +++ b/sound/soc/qcom/qdsp6/audioreach.c
 @@ -159,6 +159,20 @@ struct apm_audio_if_module_intf_cfg {
@@ -192,7 +192,7 @@ index b9fc584..cbb226c 100644
  struct apm_module_hw_ep_mf_cfg {
  	struct apm_module_param_data param_data;
  	struct param_id_hw_ep_mf mf;
-@@ -837,7 +851,7 @@ static int audioreach_set_module_config(struct q6apm_graph *graph,
+@@ -839,7 +853,7 @@ static int audioreach_set_module_config(struct q6apm_graph *graph,
  					const struct audioreach_module *module,
  					const struct audioreach_module_config *cfg)
  {
@@ -201,7 +201,7 @@ index b9fc584..cbb226c 100644
  	void *p;
  
  	struct gpr_pkt *pkt __free(kfree) = audioreach_alloc_apm_cmd_pkt(size, APM_CMD_SET_CFG, 0);
-@@ -1141,6 +1155,95 @@ static int audioreach_audio_if_set_media_format(struct q6apm_graph *graph,
+@@ -1145,6 +1159,95 @@ static int audioreach_audio_if_set_media_format(struct q6apm_graph *graph,
  	return q6apm_send_cmd_sync(graph->apm, pkt, 0);
  }
  
@@ -297,7 +297,7 @@ index b9fc584..cbb226c 100644
  static int audioreach_logging_set_media_format(struct q6apm_graph *graph,
  					       const struct audioreach_module *module)
  {
-@@ -1537,11 +1640,22 @@ int audioreach_set_media_format(struct q6apm_graph *graph,
+@@ -1541,11 +1644,22 @@ int audioreach_set_media_format(struct q6apm_graph *graph,
  	case MODULE_ID_AUDIO_IF_SINK:
  		rc = audioreach_audio_if_set_media_format(graph, module, cfg);
  		break;
@@ -321,7 +321,7 @@ index b9fc584..cbb226c 100644
  }
  EXPORT_SYMBOL_GPL(audioreach_set_media_format);
 diff --git a/sound/soc/qcom/qdsp6/audioreach.h b/sound/soc/qcom/qdsp6/audioreach.h
-index 35541b2..cfc90d7 100644
+index 587f14c..d0c4c96 100644
 --- a/sound/soc/qcom/qdsp6/audioreach.h
 +++ b/sound/soc/qcom/qdsp6/audioreach.h
 @@ -22,6 +22,8 @@ struct q6apm_graph;
@@ -447,10 +447,10 @@ index aa2ab2b..f1cb29b 100644
  		if (ret)
  			return ret;
 diff --git a/sound/soc/qcom/sc8280xp.c b/sound/soc/qcom/sc8280xp.c
-index 4d48e10..e7d3cda 100644
+index 874b4a1..821276a 100644
 --- a/sound/soc/qcom/sc8280xp.c
 +++ b/sound/soc/qcom/sc8280xp.c
-@@ -67,6 +67,8 @@ struct qcom_snd_soc_common {
+@@ -91,6 +91,8 @@ struct qcom_snd_soc_common {
  	const struct snd_kcontrol_new *controls;
  	int num_controls;
  	unsigned int codec_dai_fmt;
@@ -459,15 +459,15 @@ index 4d48e10..e7d3cda 100644
  	bool codec_sysclk_set;
  	bool mi2s_mclk_enable;
  	bool mi2s_bclk_enable;
-@@ -115,6 +117,7 @@ static int sc8280xp_tdm_hw_params(struct snd_pcm_substream *substream,
- 	struct snd_soc_dai *codec_dai;
- 	struct qcom_snd_tdm_slot_cfg cpu_cfg;
+@@ -159,6 +161,7 @@ static int sc8280xp_tdm_hw_params(struct snd_pcm_substream *substream,
  	struct qcom_snd_tdm_slot_cfg codec_cfg;
+ 	bool codec_sysclk_set = data->priv->codec_sysclk_set;
+ 	bool mi2s_bclk_enable = data->priv->mi2s_bclk_enable;
 +	unsigned int codec_fmt;
  	int bclk_freq;
  	int ret;
  	int i;
-@@ -130,10 +133,10 @@ static int sc8280xp_tdm_hw_params(struct snd_pcm_substream *substream,
+@@ -180,10 +183,10 @@ static int sc8280xp_tdm_hw_params(struct snd_pcm_substream *substream,
  	if (ret && ret != -ENOTSUPP)
  		return ret;
  
@@ -481,7 +481,7 @@ index 4d48e10..e7d3cda 100644
  			if (ret && ret != -ENOTSUPP)
  				return ret;
  		}
-@@ -224,6 +227,8 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+@@ -298,6 +301,8 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
  	struct snd_interval *channels = hw_param_interval(params,
  					SNDRV_PCM_HW_PARAM_CHANNELS);
  	struct snd_mask *fmt = hw_param_mask(params, SNDRV_PCM_HW_PARAM_FORMAT);
@@ -490,7 +490,7 @@ index 4d48e10..e7d3cda 100644
  
  	rate->min = rate->max = 48000;
  	snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S16_LE);
-@@ -236,6 +241,19 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+@@ -310,6 +315,19 @@ static int sc8280xp_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
  	case TX_CODEC_DMA_TX_3:
  		channels->min = 1;
  		break;
@@ -510,7 +510,7 @@ index 4d48e10..e7d3cda 100644
  	default:
  		break;
  	}
-@@ -555,6 +573,18 @@ static const struct qcom_snd_soc_common sm8750_priv_data = {
+@@ -748,6 +766,18 @@ static const struct qcom_snd_soc_common sm8750_priv_data = {
  	.driver_name = "sm8750",
  	.dapm_widgets = sc8280xp_dapm_widgets,
  	.num_dapm_widgets = ARRAY_SIZE(sc8280xp_dapm_widgets),

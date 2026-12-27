@@ -11,14 +11,14 @@ Co-developed-by: Halhadus <eneshakans45@proton.me>
 Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
  arch/arm64/boot/dts/qcom/pm8350b.dtsi |   9 +
- arch/arm64/boot/dts/qcom/sm8450.dtsi  | 471 ++++++++++++++++++++++++++
+ arch/arm64/boot/dts/qcom/sm8450.dtsi  | 471 ++++++++++++++++++++++++++++++++++
  2 files changed, 480 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/pm8350b.dtsi b/arch/arm64/boot/dts/qcom/pm8350b.dtsi
 index cf82f8a..703db8a 100644
 --- a/arch/arm64/boot/dts/qcom/pm8350b.dtsi
 +++ b/arch/arm64/boot/dts/qcom/pm8350b.dtsi
-@@ -53,5 +53,14 @@
+@@ -53,5 +53,14 @@ pm8350b_gpios: gpio@8800 {
  			interrupt-controller;
  			#interrupt-cells = <2>;
  		};
@@ -34,18 +34,18 @@ index cf82f8a..703db8a 100644
  	};
  };
 diff --git a/arch/arm64/boot/dts/qcom/sm8450.dtsi b/arch/arm64/boot/dts/qcom/sm8450.dtsi
-index ab953b7..93350d1 100644
+index 214b13b..2a19307 100644
 --- a/arch/arm64/boot/dts/qcom/sm8450.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sm8450.dtsi
-@@ -19,6 +19,7 @@
+@@ -18,6 +18,7 @@
+ #include <dt-bindings/phy/phy-qcom-qmp.h>
  #include <dt-bindings/power/qcom,rpmhpd.h>
- #include <dt-bindings/power/qcom-rpmpd.h>
  #include <dt-bindings/interconnect/qcom,icc.h>
 +#include <dt-bindings/interconnect/qcom,osm-l3.h>
  #include <dt-bindings/interconnect/qcom,sm8450.h>
  #include <dt-bindings/reset/qcom,sm8450-gpucc.h>
  #include <dt-bindings/soc/qcom,gpr.h>
-@@ -63,6 +64,13 @@
+@@ -62,6 +63,13 @@ cpu0: cpu@0 {
  			qcom,freq-domain = <&cpufreq_hw 0>;
  			#cooling-cells = <2>;
  			clocks = <&cpufreq_hw 0>;
@@ -59,7 +59,7 @@ index ab953b7..93350d1 100644
  			l2_0: l2-cache {
  				compatible = "cache";
  				cache-level = <2>;
-@@ -87,6 +95,13 @@
+@@ -86,6 +94,13 @@ cpu1: cpu@100 {
  			qcom,freq-domain = <&cpufreq_hw 0>;
  			#cooling-cells = <2>;
  			clocks = <&cpufreq_hw 0>;
@@ -73,7 +73,7 @@ index ab953b7..93350d1 100644
  			l2_100: l2-cache {
  				compatible = "cache";
  				cache-level = <2>;
-@@ -106,6 +121,13 @@
+@@ -105,6 +120,13 @@ cpu2: cpu@200 {
  			qcom,freq-domain = <&cpufreq_hw 0>;
  			#cooling-cells = <2>;
  			clocks = <&cpufreq_hw 0>;
@@ -87,7 +87,7 @@ index ab953b7..93350d1 100644
  			l2_200: l2-cache {
  				compatible = "cache";
  				cache-level = <2>;
-@@ -125,6 +147,13 @@
+@@ -124,6 +146,13 @@ cpu3: cpu@300 {
  			qcom,freq-domain = <&cpufreq_hw 0>;
  			#cooling-cells = <2>;
  			clocks = <&cpufreq_hw 0>;
@@ -101,7 +101,7 @@ index ab953b7..93350d1 100644
  			l2_300: l2-cache {
  				compatible = "cache";
  				cache-level = <2>;
-@@ -144,6 +173,13 @@
+@@ -143,6 +172,13 @@ cpu4: cpu@400 {
  			qcom,freq-domain = <&cpufreq_hw 1>;
  			#cooling-cells = <2>;
  			clocks = <&cpufreq_hw 1>;
@@ -115,7 +115,7 @@ index ab953b7..93350d1 100644
  			l2_400: l2-cache {
  				compatible = "cache";
  				cache-level = <2>;
-@@ -163,6 +199,13 @@
+@@ -162,6 +198,13 @@ cpu5: cpu@500 {
  			qcom,freq-domain = <&cpufreq_hw 1>;
  			#cooling-cells = <2>;
  			clocks = <&cpufreq_hw 1>;
@@ -129,7 +129,7 @@ index ab953b7..93350d1 100644
  			l2_500: l2-cache {
  				compatible = "cache";
  				cache-level = <2>;
-@@ -182,6 +225,13 @@
+@@ -181,6 +224,13 @@ cpu6: cpu@600 {
  			qcom,freq-domain = <&cpufreq_hw 1>;
  			#cooling-cells = <2>;
  			clocks = <&cpufreq_hw 1>;
@@ -143,7 +143,7 @@ index ab953b7..93350d1 100644
  			l2_600: l2-cache {
  				compatible = "cache";
  				cache-level = <2>;
-@@ -201,6 +251,13 @@
+@@ -200,6 +250,13 @@ cpu7: cpu@700 {
  			qcom,freq-domain = <&cpufreq_hw 2>;
  			#cooling-cells = <2>;
  			clocks = <&cpufreq_hw 2>;
@@ -157,7 +157,7 @@ index ab953b7..93350d1 100644
  			l2_700: l2-cache {
  				compatible = "cache";
  				cache-level = <2>;
-@@ -288,6 +345,299 @@
+@@ -287,6 +344,299 @@ cluster_sleep_1: cluster-sleep-1 {
  		};
  	};
  
@@ -457,7 +457,7 @@ index ab953b7..93350d1 100644
  	ete-0 {
  		compatible = "arm,embedded-trace-extension";
  		cpu = <&cpu0>;
-@@ -3166,6 +3516,47 @@
+@@ -3162,6 +3512,47 @@ compute-cb@8 {
  			};
  		};
  
@@ -505,7 +505,7 @@ index ab953b7..93350d1 100644
  		remoteproc_mpss: remoteproc@4080000 {
  			compatible = "qcom,sm8450-mpss-pas";
  			reg = <0x0 0x04080000 0x0 0x10000>;
-@@ -3206,6 +3597,76 @@
+@@ -3202,6 +3593,76 @@ IPCC_MPROC_SIGNAL_GLINK_QMP
  			};
  		};
  
@@ -582,7 +582,7 @@ index ab953b7..93350d1 100644
  		videocc: clock-controller@aaf0000 {
  			compatible = "qcom,sm8450-videocc";
  			reg = <0 0x0aaf0000 0 0x10000>;
-@@ -5286,6 +5747,16 @@
+@@ -5259,6 +5720,16 @@ rpmhpd_opp_turbo_l1: opp15 {
  			};
  		};
  

@@ -11,30 +11,28 @@ ARP context-bank isolation contributed by hovapia30.
 Co-developed-by: Halhadus <eneshakans45@proton.me>
 Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
- drivers/media/platform/qcom/iris/Makefile     |   3 +-
- drivers/media/platform/qcom/iris/iris_arp.c   | 219 ++++++++++++++++++
- .../media/platform/qcom/iris/iris_buffer.c    |  31 ++-
- .../media/platform/qcom/iris/iris_buffer.h    |   5 +
- drivers/media/platform/qcom/iris/iris_core.h  |  35 +++
- .../media/platform/qcom/iris/iris_hfi_gen2.c  |  74 ++++++
- .../qcom/iris/iris_hfi_gen2_command.c         |  41 +++-
- .../qcom/iris/iris_hfi_gen2_response.c        |  14 +-
- .../platform/qcom/iris/iris_platform_common.h |   3 +
- .../platform/qcom/iris/iris_platform_sm8450.h |  19 +-
- .../platform/qcom/iris/iris_platform_vpu2.c   |  22 +-
- drivers/media/platform/qcom/iris/iris_power.c |   9 +
- drivers/media/platform/qcom/iris/iris_probe.c |  11 +-
- .../media/platform/qcom/iris/iris_resources.c |   1 +
- drivers/media/platform/qcom/iris/iris_utils.c |   8 +
- drivers/media/platform/qcom/iris/iris_vdec.c  |  10 +
- drivers/media/platform/qcom/iris/iris_venc.c  |  71 +++++-
- .../platform/qcom/iris/iris_vpu_buffer.c      |  47 +++-
- .../platform/qcom/iris/iris_vpu_common.c      |  12 +-
- 19 files changed, 583 insertions(+), 52 deletions(-)
- create mode 100644 drivers/media/platform/qcom/iris/iris_arp.c
+ drivers/media/platform/qcom/iris/Makefile          |   3 +-
+ drivers/media/platform/qcom/iris/iris_arp.c        | 219 +++++++++++++++++++++
+ drivers/media/platform/qcom/iris/iris_buffer.c     |  31 ++-
+ drivers/media/platform/qcom/iris/iris_buffer.h     |   5 +
+ drivers/media/platform/qcom/iris/iris_core.h       |  35 ++++
+ drivers/media/platform/qcom/iris/iris_hfi_gen2.c   |  74 +++++++
+ .../platform/qcom/iris/iris_hfi_gen2_command.c     |  41 +++-
+ .../platform/qcom/iris/iris_hfi_gen2_response.c    |  14 +-
+ .../platform/qcom/iris/iris_platform_common.h      |   3 +
+ .../platform/qcom/iris/iris_platform_sm8450.h      |  19 +-
+ .../media/platform/qcom/iris/iris_platform_vpu2.c  |  22 ++-
+ drivers/media/platform/qcom/iris/iris_power.c      |   9 +
+ drivers/media/platform/qcom/iris/iris_probe.c      |  11 +-
+ drivers/media/platform/qcom/iris/iris_utils.c      |   8 +
+ drivers/media/platform/qcom/iris/iris_vdec.c       |  10 +
+ drivers/media/platform/qcom/iris/iris_venc.c       |  71 ++++++-
+ drivers/media/platform/qcom/iris/iris_vpu_buffer.c |  47 ++++-
+ drivers/media/platform/qcom/iris/iris_vpu_common.c |  12 +-
+ 18 files changed, 582 insertions(+), 52 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/Makefile b/drivers/media/platform/qcom/iris/Makefile
-index 48e415c..0dd3808 100644
+index bbd1f72..41ee251 100644
 --- a/drivers/media/platform/qcom/iris/Makefile
 +++ b/drivers/media/platform/qcom/iris/Makefile
 @@ -1,4 +1,5 @@
@@ -427,10 +425,10 @@ index 8dd3245..0c28288 100644
  
  #endif
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_gen2.c b/drivers/media/platform/qcom/iris/iris_hfi_gen2.c
-index 3b8fbef..de63951 100644
+index 79bbd06..2af7201 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_gen2.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_gen2.c
-@@ -1897,6 +1897,80 @@ static const u32 sm8550_enc_op_int_buf_tbl[] = {
+@@ -1930,6 +1930,80 @@ static const u32 sm8550_enc_op_int_buf_tbl[] = {
  	BUF_SCRATCH_2,
  };
  
@@ -640,21 +638,21 @@ index f0782c4..f983922 100644
  
  	return ret;
 diff --git a/drivers/media/platform/qcom/iris/iris_platform_common.h b/drivers/media/platform/qcom/iris/iris_platform_common.h
-index 618bb0c..73098d2 100644
+index f484c76..fc53b24 100644
 --- a/drivers/media/platform/qcom/iris/iris_platform_common.h
 +++ b/drivers/media/platform/qcom/iris/iris_platform_common.h
-@@ -52,6 +52,7 @@ enum pipe_type {
- 
+@@ -57,6 +57,7 @@ enum pipe_type {
  extern const struct iris_firmware_data iris_hfi_gen1_data;
+ extern const struct iris_firmware_data iris_hfi_gen1_ar50lt_data;
  extern const struct iris_firmware_data iris_hfi_gen2_data;
 +extern const struct iris_firmware_data iris_hfi_gen2_vpu2_data;
  extern const struct iris_firmware_data iris_hfi_milos_data;
- 
- extern const struct iris_platform_data milos_data;
-@@ -323,6 +324,8 @@ struct iris_platform_data {
- 	u32 tz_cp_config_data_size;
- 	u32 num_vpp_pipe;
- 	bool no_aon;
+ extern const struct iris_firmware_data iris_hfi_gen2_ar50lt_data;
+ extern const struct platform_inst_slice_caps iris_vpu2_vpu3x_slice_caps;
+@@ -351,6 +352,8 @@ struct iris_platform_data {
+ 	bool no_rpmh;
+ 	u32 wd_intr_mask;
+ 	u32 icc_ib_multiplier;
 +	bool no_tz_fifo_reset;
 +	bool no_opb;
  	u32 max_session_count;
@@ -693,10 +691,10 @@ index c5f5301..1c9cdba 100644
  
  #endif
 diff --git a/drivers/media/platform/qcom/iris/iris_platform_vpu2.c b/drivers/media/platform/qcom/iris/iris_platform_vpu2.c
-index 9808200..e3a5657 100644
+index 344dea8..820db5b 100644
 --- a/drivers/media/platform/qcom/iris/iris_platform_vpu2.c
 +++ b/drivers/media/platform/qcom/iris/iris_platform_vpu2.c
-@@ -36,10 +36,10 @@ static const struct iris_firmware_desc iris_vpu20_p4_gen1_desc = {
+@@ -44,10 +44,10 @@ static const struct iris_firmware_desc iris_vpu20_p4_gen1_desc = {
  	.fwname = "qcom/vpu/vpu20_p4.mbn",
  };
  
@@ -710,7 +708,7 @@ index 9808200..e3a5657 100644
  };
  
  static const u32 iris_fmts_vpu2_dec[] = {
-@@ -164,8 +164,10 @@ const struct iris_platform_data sm8250_data = {
+@@ -178,8 +178,10 @@ const struct iris_platform_data sm8250_data = {
  	.max_core_mbps = ((7680 * 4320) / 256) * 60,
  };
  
@@ -722,7 +720,7 @@ index 9808200..e3a5657 100644
  	.vpu_ops = &iris_vpu2_ops,
  	.icc_tbl = iris_icc_info_vpu2,
  	.icc_tbl_size = ARRAY_SIZE(iris_icc_info_vpu2),
-@@ -175,18 +177,20 @@ const struct iris_platform_data sm8450_data = {
+@@ -189,18 +191,20 @@ const struct iris_platform_data sm8450_data = {
  	.bw_tbl_dec_size = ARRAY_SIZE(sm8250_bw_table_dec),
  	.pmdomain_tbl = iris_pmdomain_table_vpu2,
  	.pmdomain_tbl_size = ARRAY_SIZE(iris_pmdomain_table_vpu2),
@@ -769,7 +767,7 @@ index 91aa21d..4902910 100644
  
  	return iris_set_interconnects(inst);
 diff --git a/drivers/media/platform/qcom/iris/iris_probe.c b/drivers/media/platform/qcom/iris/iris_probe.c
-index a8c2a31..4aa2cb4 100644
+index a04b1ae..82ead2b 100644
 --- a/drivers/media/platform/qcom/iris/iris_probe.c
 +++ b/drivers/media/platform/qcom/iris/iris_probe.c
 @@ -254,6 +254,7 @@ static void iris_remove(struct platform_device *pdev)
@@ -780,7 +778,7 @@ index a8c2a31..4aa2cb4 100644
  
  	video_unregister_device(core->vdev_dec);
  	video_unregister_device(core->vdev_enc);
-@@ -356,14 +357,20 @@ static int iris_probe(struct platform_device *pdev)
+@@ -352,14 +353,20 @@ static int iris_probe(struct platform_device *pdev)
  	dma_set_max_seg_size(&pdev->dev, DMA_BIT_MASK(32));
  	dma_set_seg_boundary(&pdev->dev, DMA_BIT_MASK(32));
  
@@ -811,18 +809,6 @@ index a8c2a31..4aa2cb4 100644
  		.data = &sm8450_data,
  	},
  	{
-diff --git a/drivers/media/platform/qcom/iris/iris_resources.c b/drivers/media/platform/qcom/iris/iris_resources.c
-index a6c3df8..aa36053 100644
---- a/drivers/media/platform/qcom/iris/iris_resources.c
-+++ b/drivers/media/platform/qcom/iris/iris_resources.c
-@@ -37,6 +37,7 @@ int iris_set_icc_bw(struct iris_core *core, unsigned long icc_bw)
- 				return ret;
- 
- 			core->icc_tbl[i].avg_bw = bw_kbps;
-+			core->icc_tbl[i].peak_bw = bw_kbps;
- 
- 			core->power.icc_bw = bw_kbps;
- 			break;
 diff --git a/drivers/media/platform/qcom/iris/iris_utils.c b/drivers/media/platform/qcom/iris/iris_utils.c
 index 1096cc4..32f9197 100644
 --- a/drivers/media/platform/qcom/iris/iris_utils.c
@@ -843,10 +829,10 @@ index 1096cc4..32f9197 100644
  		inst->fmt_dst->fmt.pix_mp.pixelformat == V4L2_PIX_FMT_QC08C ||
  		inst->fmt_dst->fmt.pix_mp.pixelformat == V4L2_PIX_FMT_P010 ||
 diff --git a/drivers/media/platform/qcom/iris/iris_vdec.c b/drivers/media/platform/qcom/iris/iris_vdec.c
-index 7f89e74..d6bdc7b 100644
+index 0dd33ff..7625a09 100644
 --- a/drivers/media/platform/qcom/iris/iris_vdec.c
 +++ b/drivers/media/platform/qcom/iris/iris_vdec.c
-@@ -360,6 +360,16 @@ int iris_vdec_streamon_input(struct iris_inst *inst)
+@@ -378,6 +378,16 @@ int iris_vdec_streamon_input(struct iris_inst *inst)
  	if (ret)
  		return ret;
  
@@ -864,10 +850,10 @@ index 7f89e74..d6bdc7b 100644
  
  	ret = iris_destroy_dequeued_internal_buffers(inst, V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE);
 diff --git a/drivers/media/platform/qcom/iris/iris_venc.c b/drivers/media/platform/qcom/iris/iris_venc.c
-index a945992..36ab12a 100644
+index 2f2c56b..a2f4981 100644
 --- a/drivers/media/platform/qcom/iris/iris_venc.c
 +++ b/drivers/media/platform/qcom/iris/iris_venc.c
-@@ -14,6 +14,8 @@
+@@ -15,6 +15,8 @@
  #include "iris_venc.h"
  #include "iris_vpu_buffer.h"
  
@@ -876,7 +862,7 @@ index a945992..36ab12a 100644
  int iris_venc_inst_init(struct iris_inst *inst)
  {
  	struct iris_core *core = inst->core;
-@@ -293,10 +295,16 @@ static int iris_venc_s_fmt_input(struct iris_inst *inst, struct v4l2_format *f)
+@@ -310,10 +312,16 @@ static int iris_venc_s_fmt_input(struct iris_inst *inst, struct v4l2_format *f)
  
  	if (f->fmt.pix_mp.width != inst->crop.width ||
  	    f->fmt.pix_mp.height != inst->crop.height) {
@@ -895,7 +881,7 @@ index a945992..36ab12a 100644
  
  		iris_venc_s_fmt_output(inst, output_fmt);
  	}
-@@ -490,6 +498,59 @@ int iris_venc_streamon_input(struct iris_inst *inst)
+@@ -507,6 +515,59 @@ int iris_venc_streamon_input(struct iris_inst *inst)
  	return iris_process_streamon_input(inst);
  }
  
@@ -955,7 +941,7 @@ index a945992..36ab12a 100644
  int iris_venc_streamon_output(struct iris_inst *inst)
  {
  	int ret;
-@@ -498,6 +559,12 @@ int iris_venc_streamon_output(struct iris_inst *inst)
+@@ -515,6 +576,12 @@ int iris_venc_streamon_output(struct iris_inst *inst)
  	if (ret)
  		goto error;
  
@@ -969,10 +955,10 @@ index a945992..36ab12a 100644
  	if (ret)
  		return ret;
 diff --git a/drivers/media/platform/qcom/iris/iris_vpu_buffer.c b/drivers/media/platform/qcom/iris/iris_vpu_buffer.c
-index faebb54..0b8d60c 100644
+index a8170e5..b5b9545 100644
 --- a/drivers/media/platform/qcom/iris/iris_vpu_buffer.c
 +++ b/drivers/media/platform/qcom/iris/iris_vpu_buffer.c
-@@ -1477,11 +1477,14 @@ static u32 iris_vpu_enc_arp_size(struct iris_inst *inst)
+@@ -1777,11 +1777,14 @@ static u32 iris_vpu_enc_arp_size(struct iris_inst *inst)
  
  inline bool is_scaling_enabled(struct iris_inst *inst)
  {
@@ -992,7 +978,7 @@ index faebb54..0b8d60c 100644
  }
  
  static inline
-@@ -2077,6 +2080,36 @@ struct iris_vpu_buf_type_handle {
+@@ -2397,6 +2400,36 @@ struct iris_vpu_buf_type_handle {
  	u32 (*handle)(struct iris_inst *inst);
  };
  
@@ -1029,7 +1015,7 @@ index faebb54..0b8d60c 100644
  u32 iris_vpu_buf_size(struct iris_inst *inst, enum iris_buffer_type buffer_type)
  {
  	const struct iris_vpu_buf_type_handle *buf_type_handle_arr = NULL;
-@@ -2102,6 +2135,7 @@ u32 iris_vpu_buf_size(struct iris_inst *inst, enum iris_buffer_type buffer_type)
+@@ -2422,6 +2455,7 @@ u32 iris_vpu_buf_size(struct iris_inst *inst, enum iris_buffer_type buffer_type)
  		{BUF_VPSS,        iris_vpu_enc_vpss_size            },
  		{BUF_SCRATCH_1,   iris_vpu_enc_scratch1_size        },
  		{BUF_SCRATCH_2,   iris_vpu_enc_scratch2_size        },
@@ -1037,7 +1023,7 @@ index faebb54..0b8d60c 100644
  	};
  
  	if (inst->domain == DECODER) {
-@@ -2212,6 +2246,9 @@ static u32 internal_buffer_count(struct iris_inst *inst,
+@@ -2582,6 +2616,9 @@ static u32 internal_buffer_count(struct iris_inst *inst,
  
  static inline int iris_vpu_dpb_count(struct iris_inst *inst)
  {
@@ -1048,10 +1034,10 @@ index faebb54..0b8d60c 100644
  		return 11;
  
 diff --git a/drivers/media/platform/qcom/iris/iris_vpu_common.c b/drivers/media/platform/qcom/iris/iris_vpu_common.c
-index 7e4fcf7..e67e946 100644
+index 243bd84..fd56ada 100644
 --- a/drivers/media/platform/qcom/iris/iris_vpu_common.c
 +++ b/drivers/media/platform/qcom/iris/iris_vpu_common.c
-@@ -205,11 +205,13 @@ int iris_vpu_power_off_controller(struct iris_core *core)
+@@ -208,11 +208,13 @@ int iris_vpu_power_off_controller(struct iris_core *core)
  	if (ret)
  		goto disable_power;
  

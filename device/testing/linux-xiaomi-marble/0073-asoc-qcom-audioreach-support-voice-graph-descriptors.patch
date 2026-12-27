@@ -13,13 +13,13 @@ Bound topology token indexing independently of hardware port counts.
 
 Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
- sound/soc/qcom/qdsp6/audioreach.c | 361 ++++++++++++++++++++++++++++--
- sound/soc/qcom/qdsp6/audioreach.h |  40 ++++
+ sound/soc/qcom/qdsp6/audioreach.c | 361 +++++++++++++++++++++++++++++++++++---
+ sound/soc/qcom/qdsp6/audioreach.h |  40 +++++
  sound/soc/qcom/qdsp6/topology.c   |   2 +-
  3 files changed, 378 insertions(+), 25 deletions(-)
 
 diff --git a/sound/soc/qcom/qdsp6/audioreach.c b/sound/soc/qcom/qdsp6/audioreach.c
-index cbb226c..ebf0d23 100644
+index 29ea6c8..322f22f 100644
 --- a/sound/soc/qcom/qdsp6/audioreach.c
 +++ b/sound/soc/qcom/qdsp6/audioreach.c
 @@ -2,6 +2,7 @@
@@ -445,7 +445,7 @@ index cbb226c..ebf0d23 100644
  
  	audioreach_populate_graph(apm, info, &params, sg_list, num_sub_graphs);
  
-@@ -659,6 +889,89 @@ int audioreach_graph_send_cmd_sync(struct q6apm_graph *graph, const struct gpr_p
+@@ -661,6 +891,89 @@ int audioreach_graph_send_cmd_sync(struct q6apm_graph *graph, struct gpr_pkt *pk
  }
  EXPORT_SYMBOL_GPL(audioreach_graph_send_cmd_sync);
  
@@ -536,7 +536,7 @@ index cbb226c..ebf0d23 100644
  						    const struct audioreach_module *module,
  						    const struct audioreach_module_config *cfg)
 diff --git a/sound/soc/qcom/qdsp6/audioreach.h b/sound/soc/qcom/qdsp6/audioreach.h
-index 1ae5c74..c60c3aa 100644
+index 68737cd..66cdea9 100644
 --- a/sound/soc/qcom/qdsp6/audioreach.h
 +++ b/sound/soc/qcom/qdsp6/audioreach.h
 @@ -64,6 +64,8 @@ struct q6apm_graph;
@@ -620,9 +620,9 @@ index 1ae5c74..c60c3aa 100644
  	uint32_t container_id;
  	uint32_t capability_id;
  	uint32_t graph_pos;
-@@ -1050,6 +1086,10 @@ int audioreach_send_cmd_sync(struct device *dev, gpr_device_t *gdev, struct gpr_
- 			     const struct gpr_pkt *pkt, uint32_t rsp_opcode);
- int audioreach_graph_send_cmd_sync(struct q6apm_graph *graph, const struct gpr_pkt *pkt,
+@@ -1058,6 +1094,10 @@ int audioreach_send_cmd_sync(struct device *dev, gpr_device_t *gdev,
+ int audioreach_graph_send_cmd_sync(struct q6apm_graph *graph,
+ 				   struct gpr_pkt *pkt,
  				   uint32_t rsp_opcode);
 +int audioreach_voice_set_vsid(struct q6apm_graph *graph, u32 vsid);
 +int audioreach_voice_set_tx_channels(struct q6apm_graph *graph, u32 vsid, u32 channels);

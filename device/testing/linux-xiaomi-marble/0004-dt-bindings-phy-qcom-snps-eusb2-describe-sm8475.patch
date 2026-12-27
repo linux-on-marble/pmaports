@@ -12,11 +12,11 @@ Signed-off-by: Halhadus <eneshakans45@proton.me>
  1 file changed, 1 insertion(+)
 
 diff --git a/Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml b/Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml
-index 096f6b5..2f8bb38 100644
+index 931cd0e..6807c78 100644
 --- a/Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml
 +++ b/Documentation/devicetree/bindings/phy/qcom,snps-eusb2-phy.yaml
-@@ -21,6 +21,7 @@ properties:
-               - qcom,milos-snps-eusb2-phy
+@@ -22,6 +22,7 @@ properties:
+               - qcom,nord-snps-eusb2-phy
                - qcom,sar2130p-snps-eusb2-phy
                - qcom,sdx75-snps-eusb2-phy
 +              - qcom,sm8475-snps-eusb2-phy

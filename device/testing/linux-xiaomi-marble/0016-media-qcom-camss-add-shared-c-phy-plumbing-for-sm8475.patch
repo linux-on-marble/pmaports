@@ -7,14 +7,14 @@ Support C-PHY endpoints and CSID packet routing for the SM8475 camera
 pipeline.
 
 ---
- .../platform/qcom/camss/camss-csid-gen2.c     |   1 +
- .../media/platform/qcom/camss/camss-csid.c    |  11 +-
- .../media/platform/qcom/camss/camss-csid.h    |   6 +
- .../qcom/camss/camss-csiphy-3ph-1-0.c         | 180 +++++++++++++-----
- .../media/platform/qcom/camss/camss-csiphy.c  |   6 +-
- .../media/platform/qcom/camss/camss-csiphy.h  |   2 +
- drivers/media/platform/qcom/camss/camss.c     |  33 +++-
- drivers/media/platform/qcom/camss/camss.h     |   2 +-
+ .../media/platform/qcom/camss/camss-csid-gen2.c    |   1 +
+ drivers/media/platform/qcom/camss/camss-csid.c     |  11 +-
+ drivers/media/platform/qcom/camss/camss-csid.h     |   6 +
+ .../platform/qcom/camss/camss-csiphy-3ph-1-0.c     | 180 +++++++++++++++------
+ drivers/media/platform/qcom/camss/camss-csiphy.c   |   6 +-
+ drivers/media/platform/qcom/camss/camss-csiphy.h   |   2 +
+ drivers/media/platform/qcom/camss/camss.c          |  33 ++--
+ drivers/media/platform/qcom/camss/camss.h          |   2 +-
  8 files changed, 177 insertions(+), 64 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen2.c b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
@@ -30,7 +30,7 @@ index eadcb2f..a5b406c 100644
  
  	val = 1 << CSI2_RX_CFG1_PACKET_ECC_CORRECTION_EN;
 diff --git a/drivers/media/platform/qcom/camss/camss-csid.c b/drivers/media/platform/qcom/camss/camss-csid.c
-index 48459b4..c8cb6f1 100644
+index 51f2090..9e8e164 100644
 --- a/drivers/media/platform/qcom/camss/camss-csid.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid.c
 @@ -540,14 +540,16 @@ static int csid_set_clock_rates(struct csid_device *csid)
@@ -52,7 +52,7 @@ index 48459b4..c8cb6f1 100644
  	if (link_freq < 0)
  		link_freq = 0;
  
-@@ -1291,6 +1293,11 @@ static int csid_link_setup(struct media_entity *entity,
+@@ -1289,6 +1291,11 @@ static int csid_link_setup(struct media_entity *entity,
  
  			lane_cfg = &csiphy->cfg.csi2->lane_cfg;
  			csid->phy.lane_cnt = lane_cfg->num_data;
@@ -89,7 +89,7 @@ index 5296b10..e65590b 100644
  
  struct csid_device;
 diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
-index dac8d2e..ee06c8d 100644
+index 638f772..278fb9b 100644
 --- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
 +++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
 @@ -14,6 +14,7 @@
@@ -305,8 +305,8 @@ index dac8d2e..ee06c8d 100644
  	struct device *dev = csiphy->camss->dev;
  	struct csiphy_device_regs *regs;
  
--	regs = devm_kmalloc(dev, sizeof(*regs), GFP_KERNEL);
-+	regs = devm_kzalloc(dev, sizeof(*regs), GFP_KERNEL);
+-	regs = devm_kmalloc_obj(dev, *regs);
++	regs = devm_kzalloc_obj(dev, *regs);
  	if (!regs)
  		return -ENOMEM;
  
@@ -363,10 +363,10 @@ index dac8d2e..ee06c8d 100644
  	}
  
 diff --git a/drivers/media/platform/qcom/camss/camss-csiphy.c b/drivers/media/platform/qcom/camss/camss-csiphy.c
-index 539ac48..a136cd2 100644
+index cdb8038..b688ce7 100644
 --- a/drivers/media/platform/qcom/camss/camss-csiphy.c
 +++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
-@@ -144,8 +144,9 @@ static int csiphy_set_clock_rates(struct csiphy_device *csiphy)
+@@ -146,8 +146,9 @@ static int csiphy_set_clock_rates_legacy(struct csiphy_device *csiphy)
  	u8 bpp = csiphy_get_bpp(csiphy->res->formats->formats, csiphy->res->formats->nformats,
  				csiphy->fmt[MSM_CSIPHY_PAD_SINK].code);
  	u8 num_lanes = csiphy->cfg.csi2->lane_cfg.num_data;
@@ -377,7 +377,7 @@ index 539ac48..a136cd2 100644
  	if (link_freq < 0)
  		link_freq  = 0;
  
-@@ -270,9 +271,10 @@ static int csiphy_stream_on(struct csiphy_device *csiphy)
+@@ -272,9 +273,10 @@ static int csiphy_stream_on_legacy(struct csiphy_device *csiphy)
  	u8 bpp = csiphy_get_bpp(csiphy->res->formats->formats, csiphy->res->formats->nformats,
  				csiphy->fmt[MSM_CSIPHY_PAD_SINK].code);
  	u8 num_lanes = csiphy->cfg.csi2->lane_cfg.num_data;
@@ -390,10 +390,10 @@ index 539ac48..a136cd2 100644
  	if (link_freq < 0) {
  		dev_err(csiphy->camss->dev,
 diff --git a/drivers/media/platform/qcom/camss/camss-csiphy.h b/drivers/media/platform/qcom/camss/camss-csiphy.h
-index 9d9657b..2ebb307 100644
+index 8c3319f..1e4f803 100644
 --- a/drivers/media/platform/qcom/camss/camss-csiphy.h
 +++ b/drivers/media/platform/qcom/camss/camss-csiphy.h
-@@ -30,11 +30,13 @@ struct csiphy_lane {
+@@ -32,11 +32,13 @@ struct csiphy_lane {
  
  /**
   * struct csiphy_lanes_cfg - CSIPHY lanes configuration
@@ -408,12 +408,12 @@ index 9d9657b..2ebb307 100644
  	struct csiphy_lane *data;
  	struct csiphy_lane clk;
 diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
-index 68491b1..b987040 100644
+index f8e5cf9..2a954ba 100644
 --- a/drivers/media/platform/qcom/camss/camss.c
 +++ b/drivers/media/platform/qcom/camss/camss.c
-@@ -32,6 +32,14 @@
- #define CAMSS_CLOCK_MARGIN_NUMERATOR 105
- #define CAMSS_CLOCK_MARGIN_DENOMINATOR 100
+@@ -36,6 +36,14 @@
+ /* Top-level CAMSS version register */
+ #define CAMSS_HW_VERSION		0x0
  
 +/*
 + * C-PHY encodes data by 16/7 ~ 2.28 bits/symbol
@@ -426,7 +426,7 @@ index 68491b1..b987040 100644
  static const struct parent_dev_ops vfe_parent_dev_ops;
  
  static const struct camss_subdev_resources csiphy_res_8x16[] = {
-@@ -4629,19 +4637,22 @@ struct media_pad *camss_find_sensor_pad(struct media_entity *entity)
+@@ -4540,19 +4548,22 @@ struct media_pad *camss_find_sensor_pad(struct media_entity *entity)
   * @entity: Media entity in the current pipeline
   * @bpp: Number of bits per pixel for the current format
   * @lanes: Number of lanes in the link to the sensor
@@ -451,7 +451,7 @@ index 68491b1..b987040 100644
  }
  
  /*
-@@ -4759,11 +4770,11 @@ static int camss_parse_endpoint_node(struct device *dev,
+@@ -4694,11 +4705,11 @@ static int camss_parse_endpoint_node(struct device *dev,
  	if (ret)
  		return ret;
  
@@ -468,7 +468,7 @@ index 68491b1..b987040 100644
  		dev_err(dev, "Unsupported bus type %d\n", vep.bus_type);
  		return -EINVAL;
  	}
-@@ -4771,9 +4782,13 @@ static int camss_parse_endpoint_node(struct device *dev,
+@@ -4706,9 +4717,13 @@ static int camss_parse_endpoint_node(struct device *dev,
  	csd->interface.csiphy_id = vep.base.port;
  
  	mipi_csi2 = &vep.bus.mipi_csi2;
@@ -482,13 +482,13 @@ index 68491b1..b987040 100644
 +		lncfg->clk.pol = mipi_csi2->lane_polarities[0];
 +	}
  
- 	lncfg->data = devm_kcalloc(dev,
- 				   lncfg->num_data, sizeof(*lncfg->data),
+ 	lncfg->data = devm_kzalloc_objs(dev, *lncfg->data, lncfg->num_data);
+ 	if (!lncfg->data)
 diff --git a/drivers/media/platform/qcom/camss/camss.h b/drivers/media/platform/qcom/camss/camss.h
-index 93d691c..12b14ba 100644
+index 7dc2fd9..67fe283 100644
 --- a/drivers/media/platform/qcom/camss/camss.h
 +++ b/drivers/media/platform/qcom/camss/camss.h
-@@ -169,7 +169,7 @@ int camss_enable_clocks(int nclocks, struct camss_clock *clock,
+@@ -172,7 +172,7 @@ int camss_enable_clocks(int nclocks, struct camss_clock *clock,
  void camss_disable_clocks(int nclocks, struct camss_clock *clock);
  struct media_pad *camss_find_sensor_pad(struct media_entity *entity);
  s64 camss_get_link_freq(struct media_entity *entity, unsigned int bpp,

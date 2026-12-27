@@ -1,8 +1,203 @@
-From 276ec6b2e80a2d9a8103716a31b4072ad6255966 Mon Sep 17 00:00:00 2001
+From patchwork Tue Nov  3 15:40:36 2026
+Content-Type: text/plain; charset="utf-8"
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+X-Patchwork-Submitter: Vikash Garodia <vikash.garodia@oss.qualcomm.com>
+X-Patchwork-Id: 14940832
+Authentication-Results: smtp.subspace.kernel.org;
+ arc=none smtp.remote-ip=205.220.180.131
+ARC-Seal: i=1; d=subspace.kernel.org; s=arc20261015; a=rsa-sha256; cv=none;
+	t=1793720505;
+	b=J+wl6gpGUtiiWSfvuROTDuj2cyoX8U8mOpUA7k01G0KFfLWxNuJg7ANEEcJynZcv+mVg
+	 eooiYjjrXM+hOSwUZ3yWUJz3EPOZIj+hrSDzPaPjJUv5jGmJojlISyYyK6JwGO21JnZxx
+	 ZPiQyV9j5dNTivClDTK+SHihQMnpD8mShaNUZEBMt8sfLedFKXGQeeVnvM9aNG0+qldLV
+	 yDVJR1teUTdtsdfOPWSM/o0MxYru+Tw56J0akHuIuEUX3ijji9DZc60CijCqcqb8do9dg
+	 oEKMNLqmXulxRyYPq8WdeyEZB9H4ukyOERKysI9QJ7z1dLKrR6mZISUXkcZ0x5SuyEQ==
+ARC-Message-Signature: i=1; d=subspace.kernel.org; s=arc20261015;
+	a=rsa-sha256; c=relaxed/relaxed; t=1793720505;
+	h=DMARC-Filter:Received:DKIM-Signature:Received:Received:
+	 DKIM-Signature:X-Google-DKIM-Signature:X-Gm-Message-State:X-Gm-Gg:
+	 X-Received:X-Received:Received:From:Date:Subject:MIME-Version:
+	 Content-Type:Content-Transfer-Encoding:Message-Id:References:
+	 In-Reply-To:To:Cc:X-Mailer:X-Developer-Signature:X-Developer-Key:
+	 X-Proofpoint-GUID:X-Proofpoint-Spam-Info:X-Authority-Analysis:
+	 X-Proofpoint-ORIG-GUID:X-Proofpoint-Spam-Details-Enc:
+	 X-Proofpoint-Virus-Version:X-Proofpoint-Spam-Details;
+	bh=IzMiTnrI2mz4kpCwQybjOY7oK2MvPyHCT3cH+Bb+WXg=;
+	b=ZeSow5JFaFtWUOuPwjqMmgLvki/JkqyYsTjad5MeS24Vsn77KTaUgG7f6FCgtxaf5AhJ
+	 jjtY+wZOsnFPqzqqZL2ZWVwli77PXthsW13k7DAk5tY8Yer8Iove9oAOTotK41MWXaJD4
+	 +qKoaA2R3RIp8juoKychLilq98ggmMrphJDfuED0FKzhhKbMAfdqHZ00RSRgYih2HJxau
+	 HjMcmVXQWSUGvX2ZeNgi7x+MtdRe/MiQ1IrIMZ7KDT4QbfLyWU+eUi5AfRKfcOK53pWqa
+	 t/VbuMIDna3FhA700Hre4qNX6Y5Dpobc7axq3eSgVlJrGIE0sY+YdMaV2VmMX8+r6ow==
+ARC-Authentication-Results: i=1; smtp.subspace.kernel.org;
+	dmarc=pass header.from=oss.qualcomm.com;
+	spf=pass smtp.mailfrom=oss.qualcomm.com;
+	dkim=pass header.d=qualcomm.com header.i=@qualcomm.com header.a=rsa-sha256
+ header.s=qcppdkim1 header.b=DVGckj19;
+	dkim=pass header.d=oss.qualcomm.com header.i=@oss.qualcomm.com
+ header.a=rsa-sha256 header.s=google header.b=gVe44aMB;
+	arc=none smtp.remote-ip=205.220.180.131
+Received: from mx0b-0031df01.pphosted.com (mx0b-0031df01.pphosted.com
+ [205.220.180.131])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature ECDSA (prime256v1) server-digest
+ SHA256)
+	(No client certificate requested)
+	by smtp.subspace.kernel.org (Postfix) with ESMTPS id 49683606A33E
+	for <linux-media@vger.kernel.org>; Tue,  3 Nov 2026 15:41:45 +0000 (UTC)
+DMARC-Filter: OpenDMARC Filter v1.4.2 smtp.subspace.kernel.org 49683606A33E
+Authentication-Results: smtp.subspace.kernel.org;
+ dmarc=pass (p=none dis=none) header.from=oss.qualcomm.com
+Authentication-Results: smtp.subspace.kernel.org;
+ spf=pass smtp.mailfrom=oss.qualcomm.com
+Authentication-Results: smtp.subspace.kernel.org;
+	dkim=pass (2048-bit key,
+ unprotected) header.d=qualcomm.com header.i=@qualcomm.com header.a=rsa-sha256
+ header.s=qcppdkim1 header.b=DVGckj19;
+	dkim=pass (2048-bit key,
+ unprotected) header.d=oss.qualcomm.com header.i=@oss.qualcomm.com
+ header.a=rsa-sha256 header.s=google header.b=gVe44aMB
+Received: from pps.filterd (m0279872.ppops.net [127.0.0.1])
+	by mx0a-0031df01.pphosted.com (8.18.1.11/8.18.1.11) with ESMTP id
+ 6A3Ffi2E2202983
+	for <linux-media@vger.kernel.org>; Tue, 3 Nov 2026 15:41:44 GMT
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=qualcomm.com; h=
+	cc:content-transfer-encoding:content-type:date:from:in-reply-to
+	:message-id:mime-version:references:subject:to; s=qcppdkim1; bh=
+	IzMiTnrI2mz4kpCwQybjOY7oK2MvPyHCT3cH+Bb+WXg=; b=DVGckj198oFu7rOE
+	z7qfUmTF7wlY3rKAWa/tq3acGJbiKrdsxLauA5uF6FELx+SZ0PeIvU9301LE6kP3
+	sAJKqSJVQvtErGEUeAS3Whv1c2XrUJNvcs4Bkn8JSWFgDpMJF0keaI8JWRgfvy4X
+	vwRRveragS0WIJQHCqRRrOMiCssTlzc27iPPGllG7GQDyxXws39dF7OaeodkD5s+
+	ZWsuy6WqBF4F8VVLr44Ld467op3qRisGrARKE7mO8//NRmdfhHXWAVqW5CfV593e
+	ILjUf3upQIaWWhK2FfB2L9E2HJifoe+8GPZFtORstvCNjkEyoMB76in60IbN+hu4
+	Vrbh/g==
+Received: from mail-dl1-f70.google.com (mail-dl1-f70.google.com
+ [74.125.82.70])
+	by mx0a-0031df01.pphosted.com (PPS) with ESMTPS id 4hq8u5jhf4-1
+	(version=TLSv1.3 cipher=TLS_AES_128_GCM_SHA256 bits=128 verify=NOT)
+	for <linux-media@vger.kernel.org>; Tue, 03 Nov 2026 15:41:44 +0000 (GMT)
+Received: by mail-dl1-f70.google.com with SMTP id
+ a92af1059eb24-1a71dd190b0so2574758c88.1
+        for <linux-media@vger.kernel.org>;
+ Tue, 03 Nov 2026 07:41:44 -0800 (PST)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=oss.qualcomm.com; s=google; t=1793720503; x=1794325303;
+ darn=vger.kernel.org;
+        h=cc:to:in-reply-to:references:message-id:content-transfer-encoding
+         :content-type:mime-version:subject:date:from:from:to:cc:subject:date
+         :message-id:reply-to:content-type;
+        bh=IzMiTnrI2mz4kpCwQybjOY7oK2MvPyHCT3cH+Bb+WXg=;
+        b=gVe44aMB2FfSQTFbqYLMYSgsofQy+VQWSCNt2/BBm8NG1dI0o5b3iNwBE0Xcc3TRUv
+         TLZIxbA8nmMcLDCxHGn05clhaItpnnc/HtEF6ea6/YWS/cQoZkw1cemCDhoQdOvKvJQd
+         mQhaOdmX6R+8Xws/uPwxLlZFs3UyaucYjn1gAi/n8PPS5wU9XgdyCmYaJ9jX9xfRO1qk
+         0X1MArYYdfXzRK6X4zUepK1u71aYSAzKF+0DLW/cwwf/E/n+9XCdZfon1oaf97MiOjH/
+         8J3c8w3l9sL2c+0L6ZsfhVSqAmNOWKyAmxwkZVWZacJVZxg0UPW7LJzbNJWOjjBYIgrK
+         oIgw==
+X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
+        d=1e100.net; s=20260707; t=1793720503; x=1794325303;
+        h=cc:to:in-reply-to:references:message-id:content-transfer-encoding
+         :content-type:mime-version:subject:date:from:x-gm-gg
+         :x-gm-message-state:from:to:cc:subject:date:message-id:reply-to
+         :content-type;
+        bh=IzMiTnrI2mz4kpCwQybjOY7oK2MvPyHCT3cH+Bb+WXg=;
+        b=uUadyHokCplkHe0Huch26Yx+O+uca2qeZItoaviFRuxgbqhzyAomxHj4xFYyMC+HnN
+         3eEWryW0tlM20JqqxPYJvAbd+ui/4RIFsHj+GVmU23uqGy/V9Md5TkEjES7+Ak7rahJR
+         qmFePz7OIKIG+XKz/2eCxtn5fT6Xo2CMwa/AhV11WLTTcp7T5wF5nGBen8L+znOhC5h+
+         6DD5DWRS5VqGp/EAbRshZK4VLaMBsEj1PihhH25GVu9zEqayqRf0F2WYuAx9cHKv4yMo
+         C+B/mbPRCEmobjFZeosn/wGjRCXonlRaC0543Z1umU61Zn4izltBd0PfRnkGS4rvQR2g
+         Prmw==
+X-Gm-Message-State: APuU4Z+bbGhYVZ8/DrQSDkVaVS1k3cEtotUlbC7bV1wFwWAIKfmkQKae
+	L8JgSvHSyBnsK6Dp5z/vMb1VtS0WgCD70k9n4Ue8gxscqorJjptl/h9Ma9wDFCj2Gl/J/AwEKw+
+	SFzXgKnzzACgR/q9nSuOyALaMedJuv7yLHWrVVMzb8hj4JZo8hqqE2vEhHj5jDMKHNw==
+X-Gm-Gg: AYBFou21DHm+wa/az5U/Xymzd6ufaBryJhX2yR8mt5X2uQPMkrstOH/CzgznAi2CcHZ
+	ITMDZeDE45gxs/PyGBpT+ZamkBppxiY1de4pT/0bHi9vESLWBO8HJNgNF1zTIuBqhv+6GG47nD3
+	Y1yoMHiCMDkpC1zxivf1aHfZpWtBCv34zSD+BYXf2ubCy9tGg/GHBOjpiH+YTmrYh+MS7S3Yxe9
+	VBL6LU+u945N4DFO9pXgXskDKlT4Sc3FiwdV8tP3os8Smcl+S6yk9pR++8bK5wrMaU/rxA/U91Z
+	6vrDFPkRaMZcydeN7rWhHQ396KK/9KBLEuShzWB4u8LDdmXFOep0D8sJnUjR4Y5Je69fVrzWhLW
+	jlYXWGwH8H/R4H1YnEmXEuqaLrngvPqs9z+sDOrpsgz/mWhZKKp3BK+kX1c72GpGvXhFwSxBQup
+	wQgUySzkOs
+X-Received: by 2002:a05:7022:f116:b0:187:7514:47f4 with SMTP id
+ a92af1059eb24-1ac5d1cec2amr17475311c88.46.1793720503035;
+        Tue, 03 Nov 2026 07:41:43 -0800 (PST)
+X-Received: by 2002:a05:7022:f116:b0:187:7514:47f4 with SMTP id
+ a92af1059eb24-1ac5d1cec2amr17475268c88.46.1793720502395;
+        Tue, 03 Nov 2026 07:41:42 -0800 (PST)
+Received: from hu-vgarodia-hyd.qualcomm.com ([202.46.23.25])
+        by smtp.gmail.com with ESMTPSA id
+ a92af1059eb24-1ac19f4b08bsm50072823c88.16.2026.11.03.07.41.36
+        (version=TLS1_3 cipher=TLS_AES_256_GCM_SHA384 bits=256/256);
+        Tue, 03 Nov 2026 07:41:41 -0800 (PST)
 From: Vikash Garodia <vikash.garodia@oss.qualcomm.com>
-Date: Sat, 26 Sep 2026 12:04:05 +0530
-Subject: [PATCH] media: iris: Route buffers to the matching context bank
- device
+Date: Tue, 03 Nov 2026 21:10:36 +0530
+Subject: [PATCH v6 05/12] media: iris: Route buffers to the matching
+ context bank device
+X-Mailing-List: linux-media@vger.kernel.org
+List-Id: <linux-media.vger.kernel.org>
+List-Post: <mailto:linux-media@vger.kernel.org>
+List-Help: <mailto:linux-media+help@vger.kernel.org>
+List-Subscribe: <mailto:linux-media+subscribe@vger.kernel.org>
+List-Unsubscribe: <mailto:linux-media+unsubscribe@vger.kernel.org>
+List-Owner: <mailto:linux-media+owner@vger.kernel.org>
+Precedence: list
+MIME-Version: 1.0
+Message-Id: 
+ <20261103-vpu_iommu_iova_handling-v6-5-e4b6ad864f8f@oss.qualcomm.com>
+References: 
+ <20261103-vpu_iommu_iova_handling-v6-0-e4b6ad864f8f@oss.qualcomm.com>
+In-Reply-To: 
+ <20261103-vpu_iommu_iova_handling-v6-0-e4b6ad864f8f@oss.qualcomm.com>
+To: Bryan O'Donoghue <bod@kernel.org>,
+        Dikshita Agarwal <dikshita.agarwal@oss.qualcomm.com>,
+        Mauro Carvalho Chehab <mchehab@kernel.org>,
+        Rob Herring <robh@kernel.org>,
+        Krzysztof Kozlowski <krzk+dt@kernel.org>,
+        Conor Dooley <conor+dt@kernel.org>,
+        Stanimir Varbanov <stanimir.varbanov@linaro.org>,
+        Abhinav Kumar <abhinav.kumar@linux.dev>,
+        Bjorn Andersson <andersson@kernel.org>,
+        Konrad Dybcio <konradybcio@kernel.org>,
+        Abel Vesa <abelvesa@kernel.org>
+Cc: linux-media@vger.kernel.org, linux-arm-msm@vger.kernel.org,
+        devicetree@vger.kernel.org, linux-kernel@vger.kernel.org,
+        Krzysztof Kozlowski <krzk@kernel.org>,
+        Vikash Garodia <vikash.garodia@oss.qualcomm.com>,
+        Dmitry Baryshkov <dmitry.baryshkov@oss.qualcomm.com>,
+        Vishnu Reddy <busanna.reddy@oss.qualcomm.com>
+X-Mailer: b4 0.14.2
+X-Developer-Signature: v=1; a=ed25519-sha256; t=1793720462; l=9250;
+ i=vikash.garodia@oss.qualcomm.com; s=20241104; h=from:subject:message-id;
+ bh=vwzqT96g7rAdvP6850uz65Esg1T7NG0Rd0DqficHNJg=;
+ b=8UuBwpvS4vwccuanxn0H5Go+RrU/26/Q6sNZrK6RMmg5Y8XyHBfuZqv0C1f2LuwUs7M/S46yQ
+ cGVi3CeKjuABd/B07/EN1qphfhbqr/ghu3DG4zyky/F8b82HmiQnsCN
+X-Developer-Key: i=vikash.garodia@oss.qualcomm.com; a=ed25519;
+ pk=LY9Eqp4KiHWxzGNKGHbwRFEJOfRCSzG/rxQNmvZvaKE=
+X-Proofpoint-GUID: e7usBgRHO8T4ww3hx9sUWx6XsuCVCKnS
+X-Proofpoint-Spam-Info: AW1haW4tMjYxMTAzMDA2MiBTYWx0ZWRfX/xUwZOekSbRb
+ AoNG9ZISozQ7AOJX21zsaK/n/RNBwa0S8+7Hg+A7n012mxesS7GmELqSTj/oRK7FAwJTDf3vIxm
+ 6bjPst2Xv2MUTKGDI7ZDgpWJ4+K49i8=
+X-Authority-Analysis: v=2.4 cv=RZ0FmFtv c=1 sm=1 tr=0 ts=6aea00b8 cx=c_pps
+ a=SvEPeNj+VMjHSW//kvnxuw==:117 a=ZePRamnt/+rB5gQjfz0u9A==:17
+ a=IkcTkHD0fZMA:10 a=zJRp6_cAMcgA:10 a=s4-Qcg_JpJYA:10
+ a=VkNPw1HP01LnGYTKEx00:22 a=u7WPNUs3qKkmUXheDGA7:22 a=yx91gb_oNiZeI1HMLzn7:22
+ a=EUspDBNiAAAA:8 a=XoEKZCkTUFqVY0t_PIAA:9 a=QEXdDO2ut3YA:10
+ a=Kq8ClHjjuc5pcCNDwlU0:22
+X-Proofpoint-ORIG-GUID: e7usBgRHO8T4ww3hx9sUWx6XsuCVCKnS
+X-Proofpoint-Spam-Details-Enc: AW1haW4tMjYxMTAzMDA2MiBTYWx0ZWRfX0BlxZN9lZxjH
+ ki+ZMn5/w0fRnkhkbIydcZBUXyJ01eMugfaiexRmXv8AhxYEb6Kjwwl66RdbqpLbVP1hRV609VH
+ BrHR59d7R+M1RzK4lP2Zl1xemp0szBSAMiLea4nzPlpT7H96f9EhJgZet7T+EW/oJRqi01kmR5J
+ B4WaIxutuMYqSPX2RK/azPG0a5jkUyXrKFzpnwmpAKAhU6BhX4nRh48Bcqgukml9zTxJtqdXa1b
+ 0eBVTYt1BIM4iZP8gDbLa7wAgpryTGUO6yh92f0kn5DdzMg9+WEu4rsOHOGLMMvhQcZYmD6owXy
+ 9AT/UhsHN/DsztPxgLf2XcBOp6wLGOPJWVX97Wej7qqJX6iHAkJ/fWV6ToqAlyLFaeHnlRIC1v6
+ 877Hi316EnuG9Ncz9zBsTQJKXUhw9IJLGwjaBcen7PJM5WlFLSPm/cwxA6uePb/Y5yp/mp0HH2j
+ LAie5SJKvfv2qDIjM9Q==
+X-Proofpoint-Virus-Version: vendor=baseguard
+ engine=ICAP:2.0.293,Aquarius:18.0.1176,Hydra:6.1.138,FMLib:17.12.100.49
+ definitions=2026-11-03_03,2026-11-03_03,2025-10-01_01
+X-Proofpoint-Spam-Details: rule=outbound_notspam policy=outbound score=0
+ priorityscore=1501 bulkscore=0 impostorscore=0 phishscore=0 suspectscore=0
+ adultscore=0 lowpriorityscore=0 spamscore=0 malwarescore=0 clxscore=1015
+ classifier=typeunknown authscore=0 authtc= authcc= route=outbound adjust=0
+ reason=mlx scancount=1 engine=8.22.0-2610300000 definitions=main-2611030062
 
 The VPU issues DMA through several SMMU streams, and the hardware does
 not give every stream the same addressable range. The non-pixel stream
@@ -24,15 +219,15 @@ Co-developed-by: Vishnu Reddy <busanna.reddy@oss.qualcomm.com>
 Signed-off-by: Vishnu Reddy <busanna.reddy@oss.qualcomm.com>
 Signed-off-by: Vikash Garodia <vikash.garodia@oss.qualcomm.com>
 ---
- .../media/platform/qcom/iris/iris_buffer.c    |  8 ++--
- .../media/platform/qcom/iris/iris_hfi_queue.c | 16 ++++----
- .../media/platform/qcom/iris/iris_resources.c | 41 +++++++++++++++++++
- .../media/platform/qcom/iris/iris_resources.h |  1 +
- drivers/media/platform/qcom/iris/iris_vidc.c  |  4 +-
+ drivers/media/platform/qcom/iris/iris_buffer.c    |  8 ++---
+ drivers/media/platform/qcom/iris/iris_hfi_queue.c | 16 +++++----
+ drivers/media/platform/qcom/iris/iris_resources.c | 41 +++++++++++++++++++++++
+ drivers/media/platform/qcom/iris/iris_resources.h |  1 +
+ drivers/media/platform/qcom/iris/iris_vidc.c      |  4 +--
  5 files changed, 57 insertions(+), 13 deletions(-)
 
 diff --git a/drivers/media/platform/qcom/iris/iris_buffer.c b/drivers/media/platform/qcom/iris/iris_buffer.c
-index eb8de60c1177f5..6e03d13ac1a792 100644
+index eb8de60c1177f5e1ab83b90a3c8c80e0b4d1f02e..6e03d13ac1a792c539bf8fe6d26354aa29d7b3a2 100644
 --- a/drivers/media/platform/qcom/iris/iris_buffer.c
 +++ b/drivers/media/platform/qcom/iris/iris_buffer.c
 @@ -531,7 +531,7 @@ static int iris_create_internal_buffer(struct iris_inst *inst,
@@ -67,7 +262,7 @@ index eb8de60c1177f5..6e03d13ac1a792 100644
  	kfree(buffer);
  }
 diff --git a/drivers/media/platform/qcom/iris/iris_hfi_queue.c b/drivers/media/platform/qcom/iris/iris_hfi_queue.c
-index bf6db23b53e210..ce6a682b0f9ada 100644
+index 545bbe75e1740eb872f59a45f0cd9becaa2fed51..aa5d05a1d910634c70ca7b07e11327b154079df2 100644
 --- a/drivers/media/platform/qcom/iris/iris_hfi_queue.c
 +++ b/drivers/media/platform/qcom/iris/iris_hfi_queue.c
 @@ -245,25 +245,26 @@ static void iris_hfi_queue_deinit(struct iris_iface_q_info *iface_q)
@@ -129,7 +324,7 @@ index bf6db23b53e210..ce6a682b0f9ada 100644
  
  	core->iface_q_table_vaddr = NULL;
 diff --git a/drivers/media/platform/qcom/iris/iris_resources.c b/drivers/media/platform/qcom/iris/iris_resources.c
-index 2c4d34c7bd77d1..a6c3df892ca988 100644
+index 883ef7e752915243e6a2cbf0b459cc83762f4c5a..9dbf209e3d4c0ce8c75341ce87be1ed87eedc6ee 100644
 --- a/drivers/media/platform/qcom/iris/iris_resources.c
 +++ b/drivers/media/platform/qcom/iris/iris_resources.c
 @@ -12,6 +12,7 @@
@@ -140,7 +335,7 @@ index 2c4d34c7bd77d1..a6c3df892ca988 100644
  #include "iris_resources.h"
  
  #define BW_THRESHOLD 50000
-@@ -138,3 +139,43 @@ int iris_disable_unprepare_clock(struct iris_core *core, enum platform_clk_type
+@@ -140,3 +141,43 @@ int iris_disable_unprepare_clock(struct iris_core *core, enum platform_clk_type
  
  	return 0;
  }
@@ -185,7 +380,7 @@ index 2c4d34c7bd77d1..a6c3df892ca988 100644
 +	return dev ? dev : core->dev;
 +}
 diff --git a/drivers/media/platform/qcom/iris/iris_resources.h b/drivers/media/platform/qcom/iris/iris_resources.h
-index 6bfbd2dc6db095..a9a5bddb19c249 100644
+index 6bfbd2dc6db095ec05e53c894e048285f82446c6..a9a5bddb19c24917de4c5dba52567934b77e5c59 100644
 --- a/drivers/media/platform/qcom/iris/iris_resources.h
 +++ b/drivers/media/platform/qcom/iris/iris_resources.h
 @@ -15,5 +15,6 @@ int iris_unset_icc_bw(struct iris_core *core);
@@ -196,10 +391,10 @@ index 6bfbd2dc6db095..a9a5bddb19c249 100644
  
  #endif
 diff --git a/drivers/media/platform/qcom/iris/iris_vidc.c b/drivers/media/platform/qcom/iris/iris_vidc.c
-index fcbc60016beec6..064cf0a80748da 100644
+index 05aab6e3005d5c3788f5dfe5857f2d6b782e7a83..f41a00cf698af32602c25fa50c1ce817b313f483 100644
 --- a/drivers/media/platform/qcom/iris/iris_vidc.c
 +++ b/drivers/media/platform/qcom/iris/iris_vidc.c
-@@ -108,7 +108,7 @@ iris_m2m_queue_init(void *priv, struct vb2_queue *src_vq, struct vb2_queue *dst_
+@@ -126,7 +126,7 @@ iris_m2m_queue_init(void *priv, struct vb2_queue *src_vq, struct vb2_queue *dst_
  	src_vq->drv_priv = inst;
  	src_vq->buf_struct_size = sizeof(struct iris_buffer);
  	src_vq->min_reqbufs_allocation = MIN_BUFFERS;
@@ -208,7 +403,7 @@ index fcbc60016beec6..064cf0a80748da 100644
  	src_vq->lock = &inst->ctx_q_lock;
  	ret = vb2_queue_init(src_vq);
  	if (ret)
-@@ -122,7 +122,7 @@ iris_m2m_queue_init(void *priv, struct vb2_queue *src_vq, struct vb2_queue *dst_
+@@ -140,7 +140,7 @@ iris_m2m_queue_init(void *priv, struct vb2_queue *src_vq, struct vb2_queue *dst_
  	dst_vq->drv_priv = inst;
  	dst_vq->buf_struct_size = sizeof(struct iris_buffer);
  	dst_vq->min_reqbufs_allocation = MIN_BUFFERS;

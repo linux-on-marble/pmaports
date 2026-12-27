@@ -3,7 +3,8 @@ From: Halhadus <eneshakans45@proton.me>
 Date: Sun, 20 Dec 2026 03:56:22 +0300
 Subject: [PATCH] ASoC: aw88261: retain per-profile volume and playback mute
 
-Expose Playback Switch and per-firmware-profile volume controls. Keep
+Expose per-firmware-profile volume controls and retain Marble mute and
+startup retry behavior through the existing Playback Switch. Keep
 independent attenuation across profile changes and forward legacy PCM
 volume writes through the active profile control. Serialize state with
 the codec lock and retry startup only while playback remains active.
@@ -16,12 +17,12 @@ Subscribe the AIF widget to power-up before accepting playback triggers.
 
 Signed-off-by: Halhadus <eneshakans45@proton.me>
 ---
- sound/soc/codecs/aw88261.c | 261 ++++++++++++++++++++++++++++++++-----
+ sound/soc/codecs/aw88261.c | 252 +++++++++++++++++++++++++++++++++++++--------
  sound/soc/codecs/aw88261.h |   7 +-
- 2 files changed, 235 insertions(+), 33 deletions(-)
+ 2 files changed, 216 insertions(+), 43 deletions(-)
 
 diff --git a/sound/soc/codecs/aw88261.c b/sound/soc/codecs/aw88261.c
-index ad7f93e..57fd4c1 100644
+index a97f134..75b1c77 100644
 --- a/sound/soc/codecs/aw88261.c
 +++ b/sound/soc/codecs/aw88261.c
 @@ -23,6 +23,12 @@
@@ -67,7 +68,7 @@ index ad7f93e..57fd4c1 100644
  static int aw88261_set_fmt(struct snd_soc_dai *dai, unsigned int fmt)
  {
  	struct snd_soc_component *component = dai->component;
-@@ -1104,29 +1099,93 @@ static int aw88261_profile_get(struct snd_kcontrol *kcontrol,
+@@ -1104,25 +1099,49 @@ static int aw88261_profile_get(struct snd_kcontrol *kcontrol,
  	return 0;
  }
  
@@ -121,51 +122,7 @@ index ad7f93e..57fd4c1 100644
  
  	return 1;
  }
- 
-+static int aw88261_playback_switch_get(struct snd_kcontrol *kcontrol,
-+				       struct snd_ctl_elem_value *ucontrol)
-+{
-+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
-+	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(component);
-+
-+	mutex_lock(&aw88261->lock);
-+	ucontrol->value.integer.value[0] = !aw88261->mute_st;
-+	mutex_unlock(&aw88261->lock);
-+	return 0;
-+}
-+
-+static int aw88261_playback_switch_put(struct snd_kcontrol *kcontrol,
-+				       struct snd_ctl_elem_value *ucontrol)
-+{
-+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
-+	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(component);
-+	long enabled = ucontrol->value.integer.value[0];
-+	bool mute;
-+
-+	if (enabled != 0 && enabled != 1)
-+		return -EINVAL;
-+	mute = !enabled;
-+
-+	mutex_lock(&aw88261->lock);
-+	if (aw88261->mute_st == mute) {
-+		if (enabled)
-+			aw88261_retry_start(aw88261);
-+		mutex_unlock(&aw88261->lock);
-+		return 0;
-+	}
-+	aw88261->mute_st = mute;
-+	if (aw88261->aw_pa->status == AW88261_DEV_PW_ON)
-+		aw88261_dev_mute(aw88261->aw_pa, mute);
-+	if (enabled)
-+		aw88261_retry_start(aw88261);
-+	mutex_unlock(&aw88261->lock);
-+	return 1;
-+}
-+
- static int aw88261_volume_get(struct snd_kcontrol *kcontrol,
- 				struct snd_ctl_elem_value *ucontrol)
- {
-@@ -1134,8 +1193,10 @@ static int aw88261_volume_get(struct snd_kcontrol *kcontrol,
+@@ -1134,8 +1153,10 @@ static int aw88261_volume_get(struct snd_kcontrol *kcontrol,
  	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(codec);
  	struct aw_volume_desc *vol_desc = &aw88261->aw_pa->volume_desc;
  
@@ -176,7 +133,7 @@ index ad7f93e..57fd4c1 100644
  
  	return 0;
  }
-@@ -1145,24 +1206,71 @@ static int aw88261_volume_set(struct snd_kcontrol *kcontrol,
+@@ -1145,50 +1166,110 @@ static int aw88261_volume_set(struct snd_kcontrol *kcontrol,
  {
  	struct snd_soc_component *codec = snd_kcontrol_chip(kcontrol);
  	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(codec);
@@ -192,6 +149,10 @@ index ad7f93e..57fd4c1 100644
  		return -EINVAL;
  
 -	value = AW88261_MUTE_VOL - (value * 2);
+-
+-	if (vol_desc->ctl_volume != value) {
+-		vol_desc->ctl_volume = value;
+-		aw88261_dev_set_volume(aw88261->aw_pa, vol_desc->ctl_volume);
 +	mutex_lock(&aw88261->lock);
 +	profile = &aw88261->profile_volumes[aw88261->aw_pa->prof_index];
 +	ucontrol->value.integer.value[0] = min_t(long, value, profile->mixer.platform_max);
@@ -201,29 +162,30 @@ index ad7f93e..57fd4c1 100644
 +		return -ENODEV;
 +	return profile_control->put(profile_control, ucontrol);
 +}
-+
+ 
+-		return 1;
+-	}
 +static int aw88261_profile_volume_get(struct snd_kcontrol *kcontrol,
 +				      struct snd_ctl_elem_value *ucontrol)
 +{
 +	struct snd_soc_component *codec = snd_kcontrol_chip(kcontrol);
 +	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(codec);
 +	struct soc_mixer_control *mc = (void *)kcontrol->private_value;
-+
+ 
 +	mutex_lock(&aw88261->lock);
 +	ucontrol->value.integer.value[0] = (AW88261_MUTE_VOL -
 +		aw88261->profile_volumes[mc->reg].attenuation) / 2;
 +	mutex_unlock(&aw88261->lock);
-+	return 0;
-+}
+ 	return 0;
+ }
  
--	if (vol_desc->ctl_volume != value) {
--		vol_desc->ctl_volume = value;
--		aw88261_dev_set_volume(aw88261->aw_pa, vol_desc->ctl_volume);
+-static int aw88261_mute_get(struct snd_kcontrol *kcontrol,
+-				struct snd_ctl_elem_value *ucontrol)
 +static int aw88261_profile_volume_set(struct snd_kcontrol *kcontrol,
 +				      struct snd_ctl_elem_value *ucontrol)
-+{
-+	struct snd_soc_component *codec = snd_kcontrol_chip(kcontrol);
-+	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(codec);
+ {
+ 	struct snd_soc_component *codec = snd_kcontrol_chip(kcontrol);
+ 	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(codec);
 +	struct aw_device *aw_dev = aw88261->aw_pa;
 +	struct soc_mixer_control *mc = (void *)kcontrol->private_value;
 +	struct aw88261_profile_volume *profile = &aw88261->profile_volumes[mc->reg];
@@ -231,7 +193,6 @@ index ad7f93e..57fd4c1 100644
 +	bool active;
 +	int ret = 0;
  
--		return 1;
 +	if (value < mc->min || value > mc->platform_max)
 +		return -EINVAL;
 +	value = AW88261_MUTE_VOL - value * 2;
@@ -246,17 +207,62 @@ index ad7f93e..57fd4c1 100644
 +				aw88261_dev_set_volume(aw_dev, value);
 +		}
 +		ret = 1;
- 	}
++	}
 +	mutex_unlock(&aw88261->lock);
 +	if (ret && active)
 +		snd_soc_component_notify_control(codec, "PCM Playback Volume");
- 
--	return 0;
++
 +	return ret;
++}
++
++static int aw88261_mute_get(struct snd_kcontrol *kcontrol,
++				       struct snd_ctl_elem_value *ucontrol)
++{
++	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
++	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(component);
++
++	mutex_lock(&aw88261->lock);
+ 	ucontrol->value.integer.value[0] = !aw88261->mute_st;
++	mutex_unlock(&aw88261->lock);
+ 	return 0;
  }
  
- /*
-@@ -1173,7 +1281,54 @@ static int aw88261_volume_set(struct snd_kcontrol *kcontrol,
+ static int aw88261_mute_put(struct snd_kcontrol *kcontrol,
+-				struct snd_ctl_elem_value *ucontrol)
++				       struct snd_ctl_elem_value *ucontrol)
+ {
+-	struct snd_soc_component *codec = snd_kcontrol_chip(kcontrol);
+-	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(codec);
+-	bool mute = !ucontrol->value.integer.value[0];
++	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
++	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(component);
++	long enabled = ucontrol->value.integer.value[0];
++	bool mute;
+ 
+-	if (aw88261->mute_st == mute)
+-		return 0;
++	if (enabled != 0 && enabled != 1)
++		return -EINVAL;
++	mute = !enabled;
+ 
++	mutex_lock(&aw88261->lock);
++	if (aw88261->mute_st == mute) {
++		if (enabled)
++			aw88261_retry_start(aw88261);
++		mutex_unlock(&aw88261->lock);
++		return 0;
++	}
+ 	aw88261->mute_st = mute;
+ 	if (aw88261->aw_pa->status == AW88261_DEV_PW_ON)
+ 		aw88261_dev_mute(aw88261->aw_pa, mute);
+-
++	if (enabled)
++		aw88261_retry_start(aw88261);
++	mutex_unlock(&aw88261->lock);
+ 	return 1;
+ }
+ 
+@@ -1200,6 +1281,51 @@ static int aw88261_mute_put(struct snd_kcontrol *kcontrol,
   */
  static const DECLARE_TLV_DB_SCALE(volume_tlv, -9000, 25, 0);
  
@@ -306,12 +312,9 @@ index ad7f93e..57fd4c1 100644
 +}
 +
  static const struct snd_kcontrol_new aw88261_controls[] = {
-+	SOC_SINGLE_EXT("Playback Switch", 0, 0, 1, 0,
-+		       aw88261_playback_switch_get, aw88261_playback_switch_put),
  	SOC_SINGLE_EXT_TLV("PCM Playback Volume", AW88261_SYSCTRL2_REG,
  		6, AW88261_CTL_MAX_VOL, 1,
- 		aw88261_volume_get, aw88261_volume_set, volume_tlv),
-@@ -1181,18 +1336,59 @@ static const struct snd_kcontrol_new aw88261_controls[] = {
+@@ -1210,18 +1336,59 @@ static const struct snd_kcontrol_new aw88261_controls[] = {
  		aw88261_profile_get, aw88261_profile_set),
  };
  
@@ -374,7 +377,7 @@ index ad7f93e..57fd4c1 100644
  		break;
  	default:
  		break;
-@@ -1205,7 +1401,7 @@ static const struct snd_soc_dapm_widget aw88261_dapm_widgets[] = {
+@@ -1234,7 +1401,7 @@ static const struct snd_soc_dapm_widget aw88261_dapm_widgets[] = {
  	 /* playback */
  	SND_SOC_DAPM_AIF_IN_E("AIF_RX", "Speaker_Playback", 0, 0, 0, 0,
  					aw88261_playback_event,
@@ -383,7 +386,7 @@ index ad7f93e..57fd4c1 100644
  	SND_SOC_DAPM_OUTPUT("DAC Output"),
  
  	/* capture */
-@@ -1351,7 +1547,7 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
+@@ -1381,7 +1548,7 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
  	struct aw88261 *aw88261 = snd_soc_component_get_drvdata(component);
  	int ret;
  
@@ -392,7 +395,7 @@ index ad7f93e..57fd4c1 100644
  
  	ret = aw88261_request_firmware_file(aw88261);
  	if (ret)
-@@ -1372,8 +1568,9 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
+@@ -1402,8 +1569,9 @@ static int aw88261_codec_probe(struct snd_soc_component *component)
  
  	ret = snd_soc_add_component_controls(component, aw88261_controls,
  							ARRAY_SIZE(aw88261_controls));

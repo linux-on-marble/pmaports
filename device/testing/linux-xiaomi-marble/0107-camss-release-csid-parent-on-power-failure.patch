@@ -1,0 +1,111 @@
+From e7c03fedf123a1c36d3bf031cfdac5f5442f9d85 Mon Sep 17 00:00:00 2001
+From: Robert Ijtsma <robertijtsma@gmail.com>
+Date: Tue, 24 Nov 2026 00:43:55 +0100
+Subject: [PATCH] media: qcom: camss: csid: release parent device on power-on
+ failure
+
+csid_set_power() acquires a reference on the parent device via
+parent_dev_ops->get() before resuming runtime PM, enabling regulators
+and clocks, and resetting the CSID hardware. If any of these subsequent
+steps fail, the function returns without calling parent_dev_ops->put(),
+leaking the parent VFE power reference.
+
+Consolidate the power-on error paths using goto labels and release the
+parent device reference on all failure paths.
+
+Fixes: c5af8db84c01 ("media: camss: Do vfe_get/vfe_put for csid on sm8250")
+Cc: stable@vger.kernel.org
+Reviewed-by: Loic Poulain <loic.poulain@oss.qualcomm.com>
+Reviewed-by: Bryan O'Donoghue <bryan.odonoghue@linaro.org>
+Signed-off-by: Robert Ijtsma <robertijtsma@gmail.com>
+Signed-off-by: Bryan O'Donoghue <bod@kernel.org>
+---
+ .../media/platform/qcom/camss/camss-csid.c    | 48 +++++++++----------
+ 1 file changed, 22 insertions(+), 26 deletions(-)
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid.c b/drivers/media/platform/qcom/camss/camss-csid.c
+index a00791b00feb79..eaaf5e9d1d01e5 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid.c
++++ b/drivers/media/platform/qcom/camss/camss-csid.c
+@@ -682,7 +682,7 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
+ 	struct csid_device *csid = v4l2_get_subdevdata(sd);
+ 	struct camss *camss = csid->camss;
+ 	struct device *dev = camss->dev;
+-	int ret = 0;
++	int ret;
+ 
+ 	if (on) {
+ 		/*
+@@ -696,44 +696,28 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
+ 
+ 		ret = pm_runtime_resume_and_get(dev);
+ 		if (ret < 0)
+-			return ret;
++			goto err_parent_put;
+ 
+ 		ret = regulator_bulk_enable(csid->num_supplies,
+ 					    csid->supplies);
+-		if (ret < 0) {
+-			pm_runtime_put_sync(dev);
+-			return ret;
+-		}
++		if (ret < 0)
++			goto err_pm_put;
+ 
+ 		ret = csid_set_clock_rates(csid);
+-		if (ret < 0) {
+-			regulator_bulk_disable(csid->num_supplies,
+-					       csid->supplies);
+-			pm_runtime_put_sync(dev);
+-			return ret;
+-		}
++		if (ret < 0)
++			goto err_regulators_disable;
+ 
+ 		ret = camss_enable_clocks(csid->nclocks, csid->clock, dev);
+-		if (ret < 0) {
+-			regulator_bulk_disable(csid->num_supplies,
+-					       csid->supplies);
+-			pm_runtime_put_sync(dev);
+-			return ret;
+-		}
++		if (ret < 0)
++			goto err_regulators_disable;
+ 
+ 		csid->phy.need_vc_update = true;
+ 
+ 		enable_irq(csid->irq);
+ 
+ 		ret = csid->res->hw_ops->reset(csid);
+-		if (ret < 0) {
+-			disable_irq(csid->irq);
+-			camss_disable_clocks(csid->nclocks, csid->clock);
+-			regulator_bulk_disable(csid->num_supplies,
+-					       csid->supplies);
+-			pm_runtime_put_sync(dev);
+-			return ret;
+-		}
++		if (ret < 0)
++			goto err_reset;
+ 
+ 		csid->res->hw_ops->hw_version(csid);
+ 	} else {
+@@ -745,6 +729,18 @@ static int csid_set_power(struct v4l2_subdev *sd, int on)
+ 		csid->res->parent_dev_ops->put(camss, csid->id);
+ 	}
+ 
++	return 0;
++
++err_reset:
++	disable_irq(csid->irq);
++	camss_disable_clocks(csid->nclocks, csid->clock);
++err_regulators_disable:
++	regulator_bulk_disable(csid->num_supplies, csid->supplies);
++err_pm_put:
++	pm_runtime_put_sync(dev);
++err_parent_put:
++	csid->res->parent_dev_ops->put(camss, csid->id);
++
+ 	return ret;
+ }
+ 

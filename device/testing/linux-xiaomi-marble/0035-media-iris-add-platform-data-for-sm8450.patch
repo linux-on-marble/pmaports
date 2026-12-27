@@ -4,18 +4,17 @@ Date: Sun, 20 Sep 2026 02:12:32 +0300
 Subject: [PATCH] media: iris: Add platform data for SM8450
 
 ---
- .../platform/qcom/iris/iris_platform_common.h |  1 +
- .../platform/qcom/iris/iris_platform_sm8450.h | 20 +++++++++++
- .../platform/qcom/iris/iris_platform_vpu2.c   | 36 +++++++++++++++++++
- drivers/media/platform/qcom/iris/iris_probe.c |  4 +++
+ .../platform/qcom/iris/iris_platform_common.h      |  1 +
+ .../platform/qcom/iris/iris_platform_sm8450.h      | 20 ++++++++++++
+ .../media/platform/qcom/iris/iris_platform_vpu2.c  | 36 ++++++++++++++++++++++
+ drivers/media/platform/qcom/iris/iris_probe.c      |  4 +++
  4 files changed, 61 insertions(+)
- create mode 100644 drivers/media/platform/qcom/iris/iris_platform_sm8450.h
 
 diff --git a/drivers/media/platform/qcom/iris/iris_platform_common.h b/drivers/media/platform/qcom/iris/iris_platform_common.h
-index 58431d1cb2d5f0..208bec85a14dbc 100644
+index cddab9a..f484c76 100644
 --- a/drivers/media/platform/qcom/iris/iris_platform_common.h
 +++ b/drivers/media/platform/qcom/iris/iris_platform_common.h
-@@ -58,6 +58,7 @@ extern const struct iris_platform_data milos_data;
+@@ -67,6 +67,7 @@ extern const struct iris_platform_data qcm2290_data;
  extern const struct iris_platform_data qcs8300_data;
  extern const struct iris_platform_data sc7280_data;
  extern const struct iris_platform_data sm8250_data;
@@ -25,7 +24,7 @@ index 58431d1cb2d5f0..208bec85a14dbc 100644
  extern const struct iris_platform_data sm8750_data;
 diff --git a/drivers/media/platform/qcom/iris/iris_platform_sm8450.h b/drivers/media/platform/qcom/iris/iris_platform_sm8450.h
 new file mode 100644
-index 00000000000000..c5f5301abdeabf
+index 0000000..c5f5301
 --- /dev/null
 +++ b/drivers/media/platform/qcom/iris/iris_platform_sm8450.h
 @@ -0,0 +1,20 @@
@@ -50,7 +49,7 @@ index 00000000000000..c5f5301abdeabf
 +
 +#endif
 diff --git a/drivers/media/platform/qcom/iris/iris_platform_vpu2.c b/drivers/media/platform/qcom/iris/iris_platform_vpu2.c
-index bbdbf21961d7da..c708fb3cfaccfb 100644
+index becbe37..344dea8 100644
 --- a/drivers/media/platform/qcom/iris/iris_platform_vpu2.c
 +++ b/drivers/media/platform/qcom/iris/iris_platform_vpu2.c
 @@ -16,6 +16,7 @@
@@ -59,9 +58,9 @@ index bbdbf21961d7da..c708fb3cfaccfb 100644
  #include "iris_platform_sm8250.h"
 +#include "iris_platform_sm8450.h"
  
- static const struct iris_firmware_desc iris_milos_desc = {
- 	.firmware_data = &iris_hfi_milos_data,
-@@ -41,6 +42,12 @@ static const struct iris_firmware_desc iris_vpu20_p4_gen1_desc = {
+ #define WRAPPER_INTR_STATUS_A2HWD_BMSK		BIT(3)
+ 
+@@ -43,6 +44,12 @@ static const struct iris_firmware_desc iris_vpu20_p4_gen1_desc = {
  	.fwname = "qcom/vpu/vpu20_p4.mbn",
  };
  
@@ -72,9 +71,9 @@ index bbdbf21961d7da..c708fb3cfaccfb 100644
 +};
 +
  static const u32 iris_fmts_vpu2_dec[] = {
- 	[IRIS_FMT_H264] = V4L2_PIX_FMT_H264,
- 	[IRIS_FMT_HEVC] = V4L2_PIX_FMT_HEVC,
-@@ -163,3 +170,32 @@ const struct iris_platform_data sm8250_data = {
+ 	V4L2_PIX_FMT_H264,
+ 	V4L2_PIX_FMT_HEVC,
+@@ -170,3 +177,32 @@ const struct iris_platform_data sm8250_data = {
  	.max_core_mbpf = NUM_MBS_8K,
  	.max_core_mbps = ((7680 * 4320) / 256) * 60,
  };
@@ -108,10 +107,10 @@ index bbdbf21961d7da..c708fb3cfaccfb 100644
 +	.max_core_mbps = ((7680 * 4320) / 256) * 60,
 +};
 diff --git a/drivers/media/platform/qcom/iris/iris_probe.c b/drivers/media/platform/qcom/iris/iris_probe.c
-index 9e2b7279de3973..3a2aab77cd5ef9 100644
+index 343e44c..a04b1ae 100644
 --- a/drivers/media/platform/qcom/iris/iris_probe.c
 +++ b/drivers/media/platform/qcom/iris/iris_probe.c
-@@ -372,6 +372,10 @@ static const struct of_device_id iris_dt_match[] = {
+@@ -438,6 +438,10 @@ static const struct of_device_id iris_dt_match[] = {
  		.compatible = "qcom,sm8250-venus",
  		.data = &sm8250_data,
  	},
